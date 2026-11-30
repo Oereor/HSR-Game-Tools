@@ -1,36 +1,43 @@
 {
   "repository": "https://github.com/DimbreathBot/TurnBasedGameData",
-  "commit": "312b4597691e0a29cf9828a15b592757dba86949",
-  "gameVersion": "4.6.0",
-  "seasonId": 1,
-  "transformVersion": 1,
+  "commit": "25cf028e97b54a640c674bd8ce0c8a4d65805c8d",
+  "gameVersion": "4.7.0",
+  "seasonId": 2,
+  "sourceTransformVersion": 2,
+  "sourceLockSha256": "f1c231dcf33f604665e69d58d669c6d708f259c8598a534db0a39f4f16c2ca0b",
   "inputSha256": {
-    "ExcelOutput/GridFightRoleBasicInfo.json": "ab8698fd70d1f53a2c99602ffec38eaa233cb291f9baea692d7599fae03885ed",
-    "ExcelOutput/GridFightTraitBasicInfo.json": "aeb10abc86f4320d49dc9af22e1096fef4e43f227cf672522acb50c5c6a7c5d8",
-    "ExcelOutput/GridFightEquipment.json": "e27434f36c82153bce2e2462791be8b7bbe4e6253e05b2ceb4566530aaf62904",
-    "ExcelOutput/GridFightTraitLayer.json": "d0edae25df8718709af803a64e46de8f12766805cf68dd852740b5c05b9e5076",
-    "ExcelOutput/GridFightRoleSwitchConfig.json": "5b1e167c8a6bcf4c8c6a07ec55cc33bfb13d1fe7afeff7b8b14822ecaea416ad",
-    "ExcelOutput/GridFightTraitEffect.json": "d586f67afa0e8202163878ce34aeb4cc0901afe7442ee3d5d7b6a68f091c5d0c",
-    "ExcelOutput/GridFightItems.json": "981facfa235f879fbf29dd9a7511e3906c708e447b6f2d4cb0834b42e02bee4c",
-    "ExcelOutput/AvatarConfig.json": "d8f3c9f55078611ad010751f82333735eb7bc732e22df6b8ad235021658e0456",
-    "ExcelOutput/AvatarConfigLD.json": "4ad4896dc0384f141419a9989b3893c1ee9a1a090394e5d2f658752cda5bde64",
-    "TextMap/TextMapCHS.json": "a9028313c772e684c91359b467b398a1ded2079de67a191dff80d9adf43dfca4"
+    "ExcelOutput/GridFightRoleBasicInfo.json": "e60a6f7233c3f629324f17cf48b9919db31cd61f3de8178367d034b2b452723b",
+    "ExcelOutput/GridFightRoleConfig_Index_SeasonID.json": "8e357f479b0baaed85216eb54afa4af041ce362e6a3ff01307cf60dec724ffc9",
+    "ExcelOutput/GridFightTraitBasicInfo.json": "20d678a138f8b7759564e242b7a06f667fab17a7c219ba4dccee3896900e2a1e",
+    "ExcelOutput/GridFightTraitBaseConfig_Index_SeasonID.json": "a068c89c71db420275a48cd0246386b2c01ba0d68a0b1b5573b4058724b2b38b",
+    "ExcelOutput/GridFightSeasonTrait_Index_SeasonID.json": "21ebd7c1c4ac8ad451a8a749a3f77d1db0def884b8281bff6ea0ba06dccf4347",
+    "ExcelOutput/GridFightTraitLayer.json": "df2ce8e4e6500cdb8ebb2a0bcd851749033412549e2259163d6b35f4b82d2393",
+    "ExcelOutput/GridFightSeasonItem.json": "e006d0af2eddc759cc39c25e23dd03d4b30ec1bdd263612c99d4c505e6d61708",
+    "ExcelOutput/GridFightEquipment.json": "7190f593adc41f859ebc56e0fc050ab541f7abdb02246e391be312d92789d356",
+    "ExcelOutput/GridFightItems.json": "aa3ba4c454b0fdb3a5f83a420e1cd6bdc62d2cf438aa0f7cde54146d8b75ebbc",
+    "ExcelOutput/AvatarConfig.json": "58743b34a9cd522e340def25b1f284b2b4de4a2989ca303c2406b5b5ef938249",
+    "ExcelOutput/AvatarConfigLD.json": "cd8311ab6c4d048acc6c0dcd3008030c24a3d2e595f44eab62cbf156a27eab24",
+    "TextMap/TextMapCHS.json": "d35c053373302d4afb0ad942710ffdf2758c84aa9f64992b5ba789c30ae3307a"
   },
-  "snapshotSha256": "35c713b3ac2cc65da06541a5668fdd8b4b322087bebd20993cea975437b36886",
+  "snapshotSha256": "15dc6a54edd68af2188493728d2e3002bbea62dafa3382fd5c5fe9a9904401dc",
   "counts": {
-    "sourceRoleConfigs": 77,
-    "normalizedForms": 78,
-    "identities": 71,
-    "nonExpertIdentities": 62,
-    "traits": 33,
-    "emblems": 22
+    "sourceRoleConfigs": 63,
+    "sourceAvatarIds": 61,
+    "roles": 59,
+    "identities": 59,
+    "traits": 29,
+    "emblems": 21,
+    "spotlightTraits": 5
   },
+  "excludedRoleIds": [
+    141402,
+    604202,
+    151112,
+    151122
+  ],
   "ruleNotes": [
-    "Missing TraitType maps to camp only for the reviewed source-lock camp IDs.",
-    "Trailblazer front/back innate Class traits are exclusive; emblems may add the other Class.",
-    "Navigator copies all Class traits only; its selected target must have the train camp trait.",
-    "Bronya ties contribute to neither compared trait; equipment must be legal in either possible form.",
-    "Bronya cannot be a navigator target in V1.",
-    "Only trait headcounts are modeled, not combat effects, copied equipment or encounter/module modifiers."
+    "Identities use AvatarID. Current-season RoleIDs are checked against the season index.",
+    "The four reviewed exclusions remove summoned Dan Heng, King Pom and the two cheaper Aha forms.",
+    "Spotlight is counted in source coverage. The normalized catalog contains camps, classes and unique traits."
   ]
 }

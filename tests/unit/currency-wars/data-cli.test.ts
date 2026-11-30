@@ -1,5 +1,4 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -10,71 +9,195 @@ import {
   projectSnapshot,
   projectRoot,
 } from '../../../scripts/currency-wars/data'
-import { evaluateLineup } from '../../../src/tools/currency-wars/evaluate'
+import { loadTasks, projectTasks } from '../../../scripts/currency-wars/task-data'
+import {
+  excel,
+  serialize,
+  sha256,
+  sourceLock,
+  type SourceInput,
+  type SourceRow,
+} from '../../../scripts/currency-wars/source'
+import lock from '../../../scripts/currency-wars/source-lock.json'
 import { solveCurrencyWars } from '../../../src/tools/currency-wars/solve'
-import { formatResult } from '../../../src/tools/currency-wars/presentation'
+import { evaluateLineup } from '../../../src/tools/currency-wars/evaluate'
 import { parseTasks } from '../../../src/tools/currency-wars/validation'
+import type { Snapshot } from '../../../src/tools/currency-wars/types'
 import { request, task } from './helpers'
 
-describe('checked-in game snapshot', () => {
-  it('projects source fields explicitly and refuses unknown trait types and emblem mappings', () => {
-    const traits = [
-      { ID: 1001 },
-      { ID: 1005 },
-      { ID: 2006, TraitType: 'Class' },
-      { ID: 2007, TraitType: 'Class' },
-      { ID: 3007, TraitType: 'Unique' },
-    ].map((t) => ({
-      ...t,
-      SeasonID: 1,
+const seasonIndex = (ids: number[], field: string, season: number) => ({
+  PNPJBPCMINL: season,
+  MGNHKOHFLPO: ids.map((id) => ({ [field]: id })),
+})
+const hash = (id: number) => ({ Hash: String(id) })
+const inputRows = (input: SourceInput, table: string) => input[excel(table)] as SourceRow[]
+
+function snapshotFixture(): SourceInput {
+  const active = [...lock.campTraitIds, 200102]
+  const traits = [
+    ...active.map((id) => ({
+      ID: id,
+      TraitName: hash(id),
+      SeasonID: 2,
       ActivationType: 'GreaterEqualThan',
-      TraitName: { Hash: String(t.ID) },
-    }))
-    const input = {
-      'ExcelOutput/GridFightRoleBasicInfo.json': [
-        { ID: 1, AvatarID: 1, SeasonID: 1, IsInPool: true, TraitList: [2007] },
-      ],
-      'ExcelOutput/GridFightRoleSwitchConfig.json': [],
-      'ExcelOutput/GridFightTraitBasicInfo.json': traits,
-      'ExcelOutput/GridFightTraitLayer.json': traits.map((t) => ({ TraitID: t.ID, Layer: 1 })),
-      'ExcelOutput/AvatarConfig.json': [{ AvatarID: 1, AvatarName: { Hash: '1' } }],
-      'ExcelOutput/AvatarConfigLD.json': [],
-      'ExcelOutput/GridFightItems.json': [{ ID: 50, ItemName: { Hash: '50' } }],
-      'ExcelOutput/GridFightEquipment.json': [
-        {
-          ID: 50,
-          EquipCategory: 'Emblem',
-          EquipFunc: 'OriginEmblem',
-          EquipFuncParamList: [1001],
-          DressRule: 'DressRuleUniqueAndExclusiveTrait',
-          DressRuleParamList: [1001],
-        },
-      ],
-      'TextMap/TextMapCHS.json': Object.fromEntries([
-        ...traits.map((t) => [String(t.ID), '羁绊' + t.ID]),
-        ['1', '角色'],
-        ['50', '星徽'],
+      ...(id === 200102 && { TraitType: 'Class' }),
+    })),
+    {
+      ID: 600102,
+      TraitName: hash(600102),
+      SeasonID: 2,
+      ActivationType: 'GreaterEqualThan',
+      TraitType: 'Spotlight',
+    },
+    { ID: 1001, TraitName: hash(1001), SeasonID: 1, ActivationType: 'GreaterEqualThan' },
+  ]
+  const roleIds = [111202, ...lock.excludedRoleIds]
+  const role = (ID: number, SeasonID: number, trait: number) => ({
+    ID,
+    AvatarID: ID,
+    SeasonID,
+    IsInPool: true,
+    TraitList: [trait],
+  })
+  const gear = (ID: number, traitId: number) => ({
+    ID,
+    EquipCategory: 'Emblem',
+    EquipFunc: 'OriginEmblem',
+    EquipFuncParamList: [traitId],
+    DressRule: 'DressRuleUniqueAndExclusiveTrait',
+    DressRuleParamList: [traitId],
+  })
+  return {
+    [excel('GridFightRoleBasicInfo')]: [
+      role(15, 1, 1001),
+      ...roleIds.map((id) => role(id, 2, 100102)),
+    ],
+    [excel('GridFightRoleConfig_Index_SeasonID')]: [
+      seasonIndex([15], 'PHFMCACHFIJ', 1),
+      seasonIndex(roleIds, 'PHFMCACHFIJ', 2),
+    ],
+    [excel('GridFightTraitBasicInfo')]: traits,
+    [excel('GridFightTraitBaseConfig_Index_SeasonID')]: [
+      seasonIndex([1001], 'PHFMCACHFIJ', 1),
+      seasonIndex([...active, 600102], 'PHFMCACHFIJ', 2),
+    ],
+    [excel('GridFightSeasonTrait_Index_SeasonID')]: [
+      seasonIndex([1001], 'BNCKFPAGOMF', 1),
+      seasonIndex(active, 'BNCKFPAGOMF', 2),
+    ],
+    [excel('GridFightTraitLayer')]: traits.map(({ ID }) => ({ TraitID: ID, Layer: 1 })),
+    [excel('AvatarConfig')]: [{ AvatarID: 111202, AvatarName: hash(111202) }],
+    [excel('AvatarConfigLD')]: [],
+    [excel('GridFightItems')]: [
+      { ID: 50, ItemName: hash(50) },
+      { ID: 51, ItemName: hash(51) },
+    ],
+    [excel('GridFightSeasonItem')]: [
+      { ItemID: 50, ConfigID: 55, SeasonID: 2 },
+      { ItemID: 51, ConfigID: 56, SeasonID: 1 },
+    ],
+    [excel('GridFightEquipment')]: [gear(55, 100102), gear(56, 1001)],
+    'TextMap/TextMapCHS.json': Object.fromEntries(
+      [...active, 50, 111202].map((id) => [id, '名称' + id]),
+    ),
+  }
+}
+
+function taskFixture() {
+  const traits: Snapshot['traits'] = [
+    { id: 101102, name: '少女乐队', type: 'camp', activationType: 'Equal', thresholds: [1, 4] },
+    {
+      id: 100602,
+      name: '千星商会',
+      type: 'camp',
+      activationType: 'GreaterEqualThan',
+      thresholds: [2],
+    },
+  ]
+  const snapshot: Snapshot = { schemaVersion: 2, traits, roles: [], emblems: [] }
+  const finish = (ID: number, traitId: number, threshold: number, restricted = false) => ({
+    ID,
+    FinishType:
+      traitId === 100602
+        ? 'GridFightSettleRoleCntWithTraitAndStar'
+        : 'GridFightTraitAfterGameplaySettle',
+    ParamType: 'NoPara',
+    ParamInt1: traitId,
+    ParamInt2: traitId === 100602 ? 3 : threshold,
+    ParamIntList: restricted ? [1] : [1, 2],
+    ParamItemList: [],
+    ParamStr1: '',
+    Progress: traitId === 100602 ? threshold : 1,
+    ...(restricted && { ParamInt3: 20701 }),
+  })
+  const finishes = [
+    finish(1, 101102, 4),
+    finish(2, 101102, 4, true),
+    finish(3, 100602, 2),
+    finish(4, 100602, 4),
+    finish(5, 100602, 4, true),
+  ]
+  const input: SourceInput = {
+    [excel('GridFightSeasonTraitShow')]: [
+      { SeasonID: 1, TraitID: 999, QuestList: [999] },
+      { SeasonID: 2, TraitID: 101102, QuestList: [1], StandardQuestList: [2] },
+      { SeasonID: 2, TraitID: 100602, QuestList: [3, 4], StandardQuestList: [5] },
+    ],
+    [excel('GridFightSeasonTrait_Index_SeasonID')]: [
+      seasonIndex([101102, 100602], 'BNCKFPAGOMF', 2),
+    ],
+    [excel('QuestData')]: finishes.map(({ ID }) => ({
+      QuestID: 100 + ID,
+      FinishWayID: ID,
+      RewardID: 200 + ID,
+      QuestTitle: hash(ID),
+    })),
+    [excel('FinishWay')]: finishes,
+    [excel('RewardData')]: finishes.map(({ ID }) => ({ RewardID: 200 + ID, Hcoin: 20 })),
+    [excel('GridFightDivisionInfo')]: [{ ID: 20701, SeasonID: 2, DivisionLevel: 7 }],
+    'TextMap/TextMapCHS.json': Object.fromEntries(finishes.map(({ ID }) => [ID, '任务' + ID])),
+  }
+  for (const row of inputRows(input, 'GridFightSeasonTraitShow').slice(1)) {
+    row.QuestList = (row.QuestList as number[]).map((id) => 100 + id)
+    row.StandardQuestList = (row.StandardQuestList as number[]).map((id) => 100 + id)
+  }
+  return { input, snapshot }
+}
+
+describe('locked source projections', () => {
+  it('selects only S2 roles, traits and items and is deterministic when source rows are reordered', () => {
+    const input = snapshotFixture()
+    const snapshot = projectSnapshot(input)
+    expect(snapshot.roles.map((employee) => employee.roleId)).toEqual([111202])
+    expect(snapshot.traits).toHaveLength(13)
+    expect(snapshot.emblems).toEqual([{ id: 55, name: '名称50', traitId: 100102 }])
+    const reversed = Object.fromEntries(
+      Object.entries(input).map(([key, value]) => [
+        key,
+        Array.isArray(value) ? [...value].reverse() : value,
       ]),
-    }
-    expect(projectSnapshot(input).traits.find((t) => t.id === 2007)!.type).toBe('class')
-    expect(projectSnapshot(input).traits.find((t) => t.id === 1001)!.type).toBe('camp')
-    expect(() =>
-      projectSnapshot({
-        ...input,
-        'ExcelOutput/GridFightTraitBasicInfo.json': traits.map((t) => ({
-          ...t,
-          TraitType: 'Unknown',
-        })),
-      }),
-    ).toThrow('Unreviewed trait type')
-    expect(() =>
-      projectSnapshot({
-        ...input,
-        'ExcelOutput/GridFightEquipment.json': [
-          { ...input['ExcelOutput/GridFightEquipment.json'][0], DressRuleParamList: [2007] },
-        ],
-      }),
-    ).toThrow('Unreviewed emblem rule')
+    )
+    expect(serialize(projectSnapshot(reversed))).toBe(serialize(snapshot))
+  })
+
+  it.each([
+    ['activation', 'Unknown activation type'],
+    ['trait type', 'Unreviewed trait type'],
+    ['layer', 'Invalid trait layers'],
+    ['role index', 'Season ID inventory mismatch'],
+    ['seasonal emblem', 'Unreviewed seasonal emblem rule'],
+    ['missing equipment', 'Missing seasonal equipment'],
+  ])('rejects invalid %s data', (defect, message) => {
+    const input = snapshotFixture()
+    if (defect === 'activation')
+      inputRows(input, 'GridFightTraitBasicInfo')[0]!.ActivationType = 'Unknown'
+    if (defect === 'trait type')
+      inputRows(input, 'GridFightTraitBasicInfo')[0]!.TraitType = 'Unknown'
+    if (defect === 'layer') inputRows(input, 'GridFightTraitLayer')[0]!.Layer = 0
+    if (defect === 'role index') inputRows(input, 'GridFightRoleBasicInfo')[0]!.SeasonID = 2
+    if (defect === 'seasonal emblem') inputRows(input, 'GridFightSeasonItem')[0]!.ConfigID = 56
+    if (defect === 'missing equipment') inputRows(input, 'GridFightSeasonItem')[0]!.ConfigID = 999
+    expect(() => projectSnapshot(input)).toThrow(message)
   })
 
   it('preserves exact integer hashes before TextMap lookups', () => {
@@ -83,94 +206,110 @@ describe('checked-in game snapshot', () => {
     expect(() => parseSource('{"Hash":1e19}')).toThrow()
   })
 
-  it('has pinned provenance, official types, all names, and mutually exclusive identities', async () => {
-    const snapshot = await loadSnapshot()
-    const manifest = JSON.parse(readFileSync(path.join(dataDirectory, 'manifest.json'), 'utf8'))
-    expect(manifest.commit).toBe('312b4597691e0a29cf9828a15b592757dba86949')
-    expect(manifest.snapshotSha256).toBe(
-      createHash('sha256')
-        .update(readFileSync(path.join(dataDirectory, 'snapshot.json')))
-        .digest('hex'),
-    )
-    expect(manifest.counts).toEqual({
-      sourceRoleConfigs: 77,
-      normalizedForms: 78,
-      identities: 71,
-      nonExpertIdentities: 62,
-      traits: 33,
-      emblems: 22,
-    })
-    expect(snapshot.traits.filter((t) => t.type === 'camp')).toHaveLength(14)
-    expect(snapshot.traits.filter((t) => t.type === 'class')).toHaveLength(12)
-    expect(snapshot.traits.filter((t) => t.type === 'unique')).toHaveLength(7)
-    for (const id of [2007, 2008])
-      expect(snapshot.traits.find((t) => t.id === id)!.type).toBe('class')
-    for (const id of [1001, 1007, 1010])
-      expect(snapshot.traits.find((t) => t.id === id)!.type).toBe('camp')
-    expect(snapshot.roles.find((r) => r.id === '1508')!.name).toBe('远坂凛')
-    expect(snapshot.roles.find((r) => r.id === '8007')!.innateTraits).toEqual([1001, 2004])
-    expect(snapshot.roles.find((r) => r.id === '8009')!.innateTraits).toEqual([1001, 2012])
-    for (const ids of [
-      ['8007', '8009'],
-      ['11011', '11012', '11011:tie'],
-      ['15061', '15062', '15063'],
-      ['1204', '12041', '12042'],
+  it('uses source quest IDs, filters restricted quests and carries the highest starred requirement', () => {
+    const { input, snapshot } = taskFixture()
+    const result = projectTasks(input, snapshot)
+    expect(result.counts).toEqual({ total: 5, ordinary: 3, divisionRestricted: 2, retained: 2 })
+    expect(result.tasks).toEqual([
+      { id: '101', traitId: 101102, requiredCount: 4 },
+      { id: '104', traitId: 100602, requiredCount: 4, requiredMemberStars: 3 },
     ])
-      expect(
-        new Set(ids.map((id) => snapshot.roles.find((r) => r.id === id)!.identityId)).size,
-      ).toBe(1)
-    expect(snapshot.emblems.some((e) => e.traitId === 1009)).toBe(false)
-    expect(
-      snapshot.emblems.some(
-        (e) => snapshot.traits.find((t) => t.id === e.traitId)!.type === 'unique',
-      ),
-    ).toBe(false)
-    expect(() =>
-      parseTasks(
-        JSON.parse(readFileSync(path.join(dataDirectory, 'tasks.json'), 'utf8')),
-        snapshot,
-      ),
-    ).not.toThrow()
+    expect(result.evidence).toMatchObject([
+      { requiresVictory: true, modes: [1, 2] },
+      { requiresVictory: true, modes: [1, 2] },
+    ])
   })
 
-  it('independently verifies the real Jiaoqiu navigator example and does not copy camp emblems', async () => {
+  it.each([
+    'unknown finish',
+    'invalid exact tier',
+    'illegal stars',
+    'wrong division',
+    'tied highest',
+    'missing reward',
+  ])('rejects %s instead of generating invalid objectives', (defect) => {
+    const { input, snapshot } = taskFixture()
+    const finishes = inputRows(input, 'FinishWay')
+    if (defect === 'unknown finish') finishes[0]!.FinishType = 'Unknown'
+    if (defect === 'invalid exact tier') finishes[0]!.ParamInt2 = 3
+    if (defect === 'illegal stars') finishes[2]!.ParamInt2 = 4
+    if (defect === 'wrong division') finishes[1]!.ParamInt3 = 123
+    if (defect === 'tied highest') finishes[2]!.Progress = 4
+    if (defect === 'missing reward') inputRows(input, 'RewardData').shift()
+    expect(() => projectTasks(input, snapshot)).toThrow()
+  })
+
+  it('validates local checked-in manifests, task counts and candidate exclusions', async () => {
     const snapshot = await loadSnapshot()
-    const result = evaluateLineup(snapshot, request([], { emblemBudget: 3 }), {
-      members: [
-        { formId: '1510', emblemIds: [], navigatorTarget: '1218' },
-        { formId: '1218', emblemIds: [35051001, 35051007, 35051010] },
-      ],
+    const manifest = JSON.parse(readFileSync(path.join(dataDirectory, 'manifest.json'), 'utf8'))
+    expect(manifest).toMatchObject({
+      ...sourceLock,
+      counts: {
+        sourceRoleConfigs: 63,
+        sourceAvatarIds: 61,
+        roles: 59,
+        identities: 59,
+        traits: 29,
+        emblems: 21,
+        spotlightTraits: 5,
+      },
     })
-    expect(result.valid, result.errors.join(';')).toBe(true)
-    expect(result.members.find((m) => m.formId === '1510')!.extraTraits).toEqual([2007, 2008])
-    for (const camp of [1007, 1008, 1010])
-      expect(result.traits.find((t) => t.traitId === camp)!.count).toBe(1)
+    expect(manifest.snapshotSha256).toBe(
+      sha256(readFileSync(path.join(dataDirectory, 'snapshot.json'))),
+    )
+    expect(
+      snapshot.traits.reduce(
+        (types, trait) => ({
+          ...types,
+          [trait.type]: (types[trait.type] ?? 0) + 1,
+        }),
+        {} as Record<string, number>,
+      ),
+    ).toEqual({ camp: 12, class: 11, unique: 6 })
+    expect(
+      snapshot.roles
+        .filter((employee) => employee.avatarId === 1511)
+        .map((employee) => employee.roleId),
+    ).toEqual([151132])
+    expect(snapshot.roles.some((employee) => lock.excludedRoleIds.includes(employee.roleId))).toBe(
+      false,
+    )
+    expect(snapshot.roles.find((employee) => employee.roleId === 800902)?.innateTraits).toEqual([
+      100502, 100802, 200902,
+    ])
+    expect(
+      snapshot.roles
+        .filter((employee) => [1309, 1512].includes(employee.avatarId))
+        .map((employee) => employee.identityId),
+    ).toEqual([1309, 1512])
+    const tasks = await loadTasks(snapshot)
+    expect(tasks).toHaveLength(23)
+    expect(tasks.find((goal) => goal.traitId === 100602)).toEqual({
+      id: '7300366',
+      traitId: 100602,
+      requiredCount: 4,
+      requiredMemberStars: 3,
+    })
+    expect(tasks.find((goal) => goal.traitId === 101102)).toEqual({
+      id: '7300360',
+      traitId: 101102,
+      requiredCount: 4,
+    })
+    expect(tasks.find((goal) => goal.traitId === 200402)?.id).toBe('7300302')
   })
 
   it.each([11, 12, 13])(
-    'solves real data with %i slots, multiple budgets and an independent result check',
+    'verifies a real S2 lineup with %i available slots',
     async (slots) => {
       const snapshot = await loadSnapshot()
-      for (const emblemBudget of [12, 18]) {
-        const input = request([task(1001, 6), task(2007, 4), task(2008, 4), task(1009, 3)], {
-          slots,
-          emblemBudget,
-          timeLimitSeconds: 5,
-        })
-        const result = await solveCurrencyWars(snapshot, input)
-        expect(['optimal', 'feasible'], result.message).toContain(result.status)
-        expect(result.evaluation!.completedCount).toBe(4)
-        const independent = evaluateLineup(snapshot, input, result.lineup!)
-        expect(independent).toEqual(result.evaluation)
-        expect(
-          result.lineup!.members.every(
-            (m) => !snapshot.roles.find((r) => r.id === m.formId)!.expert,
-          ),
-        ).toBe(true)
-        expect(formatResult(snapshot, input, result)).toContain('任务统计')
-      }
+      const goals = [task(100502, 6), task(200702, 6), task(200802, 4), task(100702, 5)]
+      const input = request(goals, { slots, emblemBudget: 12 })
+      const result = await solveCurrencyWars(snapshot, input)
+      expect(result.status, result.message).toBe('optimal')
+      expect(result.evaluation?.completedCount).toBe(4)
+      expect(evaluateLineup(snapshot, input, result.lineup!)).toEqual(result.evaluation)
     },
-    20000,
+    15000,
   )
 })
 
@@ -191,6 +330,7 @@ describe('console entrypoint', () => {
     expect(empty.status, empty.stderr).toBe(0)
     expect(empty.stdout).toContain('任务列表为空')
     expect(run('--help').stdout).toContain('--select')
+    expect(run('--help').stdout).not.toContain('--include-experts')
     expect(run('--non-interactive', '--emblems', '11').status).toBe(2)
     expect(run('--non-interactive', '--select', 'missing').status).toBe(2)
     expect(run('--unknown').status).toBe(2)
@@ -208,7 +348,8 @@ describe('console entrypoint', () => {
     )
     expect(result.status, result.stderr + result.stdout).toBe(0)
     expect(result.stdout).toContain('[' + objective + ']')
-    expect(result.stdout).toContain('完成任务：1 / 1')
+    expect(result.stdout).toContain('可达任务：1 / 1')
+    expect(result.stdout).toContain('星徽预算 39')
     expect(run('--non-interactive', '--objective', 'max-roles').status).toBe(2)
     expect(run('--help').stdout).toContain('--objective')
   })
@@ -224,7 +365,7 @@ describe('console entrypoint', () => {
       '5',
     )
     expect(result.status, result.stderr + result.stdout).toBe(0)
-    for (const text of ['求解状态', '完成任务：2 / 2', '上场阵容', '已激活羁绊', '任务统计'])
+    for (const text of ['求解状态', '可达任务：2 / 2', '上场阵容', '已激活羁绊', '任务统计'])
       expect(result.stdout).toContain(text)
     expect(result.stdout).not.toContain('demo-debuff-6：')
     expect(result.stdout).toContain('[min-roles]')
@@ -233,7 +374,7 @@ describe('console entrypoint', () => {
       ['--import', 'tsx', 'scripts/currency-wars/data.ts', '--check'],
       { cwd: projectRoot, encoding: 'utf8' },
     )
-    expect(out).toContain('快照有效')
+    expect(out).toContain('identities: 59')
   })
 
   it('does not import CLI, raw data or Node filesystem into model/calculator modules', () => {

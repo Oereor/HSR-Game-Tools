@@ -29,8 +29,8 @@ class FakeWorker implements WorkerPort {
     this.onmessage?.({ data: { requestId: id, result } } as MessageEvent<ResultMessage>)
   }
 }
-const snapshot = toy([role(1, [2007]), role(2, [2008])])
-const tasks = [task(2007, 1), task(2008, 1)]
+const snapshot = toy([role(1, [200702]), role(2, [200802])])
+const tasks = [task(200702, 1), task(200802, 1)]
 function setup(testSnapshot = snapshot, selectTasks = true) {
   const workers: FakeWorker[] = []
   const session = createCurrencyWarsSession(testSnapshot, tasks, () => {
@@ -61,16 +61,16 @@ function setup(testSnapshot = snapshot, selectTasks = true) {
 
 describe('currency-wars page session', () => {
   it('keeps single-lineup demands through objective edits, errors and cancellation', () => {
-    const demandSnapshot = toy(snapshot.roles, [2004])
+    const demandSnapshot = toy(snapshot.roles, [200402])
     const { session, workers, good } = setup(demandSnapshot)
     session.start()
     const result = good()
-    result.lineup!.members[0]!.emblemIds = [emblem(2004)]
+    result.lineup!.members[0]!.emblemIds = [emblem(200402)]
     result.evaluation = evaluateLineup(demandSnapshot, result.request, result.lineup!)
     workers[0]!.emit(result)
     const displayed = () =>
       summarizeEmblemDemand({ lineup: session.lastValid.value!.result.lineup! })
-    expect(displayed()).toEqual([{ emblemId: emblem(2004), count: 1 }])
+    expect(displayed()).toEqual([{ emblemId: emblem(200402), count: 1 }])
     session.form.objective = 'min-emblems'
     expect(session.stale.value).toBe(true)
     expect(workers).toHaveLength(1)
@@ -80,7 +80,7 @@ describe('currency-wars page session', () => {
     expect(session.historical.value).toBe(true)
     session.start()
     session.cancel()
-    expect(displayed()).toEqual([{ emblemId: emblem(2004), count: 1 }])
+    expect(displayed()).toEqual([{ emblemId: emblem(200402), count: 1 }])
     expect(session.lastValid.value!.result).toBe(result)
     session.dispose()
   })
@@ -145,8 +145,7 @@ describe('currency-wars page session', () => {
     expect(session.form).toMatchObject({
       objective: 'min-roles',
       slots: 13,
-      emblemBudget: 18,
-      includeExperts: false,
+      emblemBudget: 39,
       taskIds: [],
     })
     session.form.taskIds = []
@@ -163,9 +162,9 @@ describe('currency-wars page session', () => {
     expect(session.form.taskIds).toEqual([])
     expect(session.start()).toBe(false)
     session.form.taskIds = data.tasks.map((task) => task.id)
-    expect(session.form.taskIds).toHaveLength(25)
+    expect(session.form.taskIds).toHaveLength(23)
     session.form.taskIds = session.form.taskIds.filter((id) => id !== data.tasks[0]!.id)
-    expect(session.form.taskIds).toHaveLength(24)
+    expect(session.form.taskIds).toHaveLength(22)
     expect(session.errors.value).toEqual([])
     session.form.taskIds = []
     expect(session.start()).toBe(false)
@@ -182,7 +181,7 @@ describe('currency-wars page session', () => {
       expect(workers[0]!.messages[0]!.request).toMatchObject({
         slots,
         timeLimitSeconds: 60,
-        emblemBudget: 18,
+        emblemBudget: 39,
       })
       expect('timeLimitSeconds' in session.form).toBe(false)
       session.dispose()
@@ -201,7 +200,6 @@ describe('currency-wars page session', () => {
     const { session, workers, good } = setup()
     session.form.slots = 11
     session.form.emblemBudget = 39
-    session.form.includeExperts = true
     expect(session.start()).toBe(true)
     expect(session.start()).toBe(false)
     expect(workers).toHaveLength(1)
@@ -210,7 +208,6 @@ describe('currency-wars page session', () => {
       objective: 'min-roles',
       slots: 11,
       emblemBudget: 39,
-      includeExperts: true,
       timeLimitSeconds: 60,
       tasks,
     })
@@ -250,11 +247,11 @@ describe('currency-wars page session', () => {
     expect(session.stale.value).toBe(false)
     session.form.emblemBudget = 19
     expect(session.stale.value).toBe(true)
-    session.form.emblemBudget = 18
+    session.form.emblemBudget = 39
     expect(session.stale.value).toBe(false)
     session.form.emblemBudget = NaN
     expect(session.stale.value).toBe(true)
-    expect(session.lastValid.value!.request.emblemBudget).toBe(18)
+    expect(session.lastValid.value!.request.emblemBudget).toBe(39)
   })
 
   it('cancels, releases and restarts while ignoring old and out-of-order responses', () => {

@@ -1,27 +1,118 @@
 [
-  { "id": "task-001", "traitId": 1007, "requiredCount": 7 },
-  { "id": "task-002", "traitId": 1008, "requiredCount": 6 },
-  { "id": "task-003", "traitId": 1012, "requiredCount": 7 },
-  { "id": "task-004", "traitId": 1011, "requiredCount": 6 },
-  { "id": "task-005", "traitId": 1005, "requiredCount": 4 },
-  { "id": "task-006", "traitId": 1001, "requiredCount": 6 },
-  { "id": "task-007", "traitId": 1003, "requiredCount": 6 },
-  { "id": "task-008", "traitId": 1006, "requiredCount": 7 },
-  { "id": "task-009", "traitId": 1010, "requiredCount": 5 },
-  { "id": "task-010", "traitId": 1002, "requiredCount": 4 },
-  { "id": "task-011", "traitId": 1013, "requiredCount": 4 },
-  { "id": "task-012", "traitId": 1009, "requiredCount": 3 },
-  { "id": "task-013", "traitId": 1004, "requiredCount": 3 },
-  { "id": "task-014", "traitId": 2002, "requiredCount": 6 },
-  { "id": "task-015", "traitId": 2001, "requiredCount": 7 },
-  { "id": "task-016", "traitId": 2004, "requiredCount": 7 },
-  { "id": "task-017", "traitId": 2003, "requiredCount": 7 },
-  { "id": "task-018", "traitId": 2006, "requiredCount": 6 },
-  { "id": "task-019", "traitId": 2012, "requiredCount": 5 },
-  { "id": "task-020", "traitId": 2007, "requiredCount": 6 },
-  { "id": "task-021", "traitId": 2011, "requiredCount": 6 },
-  { "id": "task-022", "traitId": 2008, "requiredCount": 4 },
-  { "id": "task-023", "traitId": 2009, "requiredCount": 4 },
-  { "id": "task-024", "traitId": 2005, "requiredCount": 4 },
-  { "id": "task-025", "traitId": 2010, "requiredCount": 4 }
+  {
+    "id": "7300302",
+    "traitId": 200402,
+    "requiredCount": 6
+  },
+  {
+    "id": "7300305",
+    "traitId": 200102,
+    "requiredCount": 7
+  },
+  {
+    "id": "7300308",
+    "traitId": 200202,
+    "requiredCount": 7
+  },
+  {
+    "id": "7300311",
+    "traitId": 200302,
+    "requiredCount": 6
+  },
+  {
+    "id": "7300314",
+    "traitId": 200502,
+    "requiredCount": 6
+  },
+  {
+    "id": "7300317",
+    "traitId": 200602,
+    "requiredCount": 4
+  },
+  {
+    "id": "7300320",
+    "traitId": 200702,
+    "requiredCount": 6
+  },
+  {
+    "id": "7300323",
+    "traitId": 200802,
+    "requiredCount": 4
+  },
+  {
+    "id": "7300326",
+    "traitId": 200902,
+    "requiredCount": 4
+  },
+  {
+    "id": "7300329",
+    "traitId": 201002,
+    "requiredCount": 6
+  },
+  {
+    "id": "7300331",
+    "traitId": 201102,
+    "requiredCount": 3
+  },
+  {
+    "id": "7300334",
+    "traitId": 100102,
+    "requiredCount": 6
+  },
+  {
+    "id": "7300337",
+    "traitId": 100202,
+    "requiredCount": 7
+  },
+  {
+    "id": "7300340",
+    "traitId": 100302,
+    "requiredCount": 7
+  },
+  {
+    "id": "7300343",
+    "traitId": 100402,
+    "requiredCount": 6
+  },
+  {
+    "id": "7300346",
+    "traitId": 100502,
+    "requiredCount": 6
+  },
+  {
+    "id": "7300349",
+    "traitId": 100702,
+    "requiredCount": 5
+  },
+  {
+    "id": "7300352",
+    "traitId": 100802,
+    "requiredCount": 5
+  },
+  {
+    "id": "7300355",
+    "traitId": 100902,
+    "requiredCount": 5
+  },
+  {
+    "id": "7300358",
+    "traitId": 101002,
+    "requiredCount": 4
+  },
+  {
+    "id": "7300360",
+    "traitId": 101102,
+    "requiredCount": 4
+  },
+  {
+    "id": "7300363",
+    "traitId": 101202,
+    "requiredCount": 4
+  },
+  {
+    "id": "7300366",
+    "traitId": 100602,
+    "requiredCount": 4,
+    "requiredMemberStars": 3
+  }
 ]

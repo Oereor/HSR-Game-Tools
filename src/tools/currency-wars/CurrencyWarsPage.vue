@@ -9,7 +9,6 @@ import {
   HTabPanels,
   HSwitch,
   HSlider,
-  HCheckbox,
   HInput,
   HRadio,
   HButton,
@@ -23,6 +22,7 @@ import { resultSummary } from './ui/result-summary'
 import { createVisuals } from './ui/visuals'
 import { loadPageData } from './ui/data'
 import { createCurrencyWarsSession, type FormField } from './ui/session'
+import { DEFAULT_SLOTS, MAX_EMBLEM_BUDGET, MIN_EMBLEM_BUDGET, isExactTask } from './rules'
 import { createBrowserWorker } from './browser/worker-factory'
 
 const { t } = useI18n()
@@ -165,7 +165,7 @@ const announcement = computed(() =>
                     <li v-for="task in visibleTasks" :key="task.id">
                       <HSwitch
                         :model-value="state.form.taskIds.includes(task.id)"
-                        :label="`${traitName(task.traitId)} ≥${task.requiredCount}`"
+                        :label="`${traitName(task.traitId)} ${isExactTask(task, visuals!.trait(task.traitId)) ? '=' : '≥'}${task.requiredCount}`"
                         @update:model-value="toggleTask(task.id, $event)"
                       >
                         <template #icon
@@ -176,6 +176,15 @@ const announcement = computed(() =>
                               kind="trait" /></span
                         ></template>
                       </HSwitch>
+                      <p v-if="task.requiredMemberStars" class="currency-task-prerequisite">
+                        {{
+                          t('currencyWars.memberStars', {
+                            count: task.requiredCount,
+                            stars: task.requiredMemberStars,
+                            trait: traitName(task.traitId),
+                          })
+                        }}
+                      </p>
                     </li>
                   </ul>
                   <p v-if="!visibleTasks.length" class="currency-empty">
@@ -203,7 +212,7 @@ const announcement = computed(() =>
                     v-model="state.form.slots"
                     :label="t('currencyWars.form.slots')"
                     :min="1"
-                    :max="13"
+                    :max="DEFAULT_SLOTS"
                     :step="1"
                     controls
                     input-id="currency-slots"
@@ -224,8 +233,8 @@ const announcement = computed(() =>
                   <HSlider
                     v-model="state.form.emblemBudget"
                     :label="t('currencyWars.form.budget')"
-                    :min="12"
-                    :max="39"
+                    :min="MIN_EMBLEM_BUDGET"
+                    :max="MAX_EMBLEM_BUDGET"
                     :step="1"
                     controls
                     input-id="currency-budget"
@@ -249,9 +258,6 @@ const announcement = computed(() =>
                   >
                     {{ t('currencyWars.validation.emblemBudget') }}
                   </p>
-                  <HCheckbox v-model="state.form.includeExperts">{{
-                    t('currencyWars.form.experts')
-                  }}</HCheckbox>
                   <fieldset class="currency-objective">
                     <legend>{{ t('currencyWars.form.objective') }}</legend>
                     <HRadio
@@ -482,6 +488,11 @@ const announcement = computed(() =>
 .currency-task-switches li {
   padding: 10px 2px;
   border-bottom: 1px solid var(--h-line);
+}
+.currency-task-prerequisite {
+  margin: 0 0 8px 36px;
+  color: var(--color-muted);
+  font-size: 12px;
 }
 .currency-task-switches li:last-child {
   border-bottom: 0;

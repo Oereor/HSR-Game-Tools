@@ -1,0 +1,303 @@
+{
+  "repository": "https://github.com/DimbreathBot/TurnBasedGameData",
+  "commit": "25cf028e97b54a640c674bd8ce0c8a4d65805c8d",
+  "gameVersion": "4.7.0",
+  "seasonId": 2,
+  "sourceTransformVersion": 2,
+  "sourceLockSha256": "f1c231dcf33f604665e69d58d669c6d708f259c8598a534db0a39f4f16c2ca0b",
+  "inputSha256": {
+    "ExcelOutput/GridFightSeasonTraitShow.json": "110d9bd6142ba03abc26428387035166e7bb5a294b5695d00835ba2521d7c71e",
+    "ExcelOutput/GridFightSeasonTrait_Index_SeasonID.json": "21ebd7c1c4ac8ad451a8a749a3f77d1db0def884b8281bff6ea0ba06dccf4347",
+    "ExcelOutput/QuestData.json": "896b59155d4b21ca45de24f1cd7c642f033c59e922a06730f775963809a7de00",
+    "ExcelOutput/FinishWay.json": "36769144302304b7b51f5961df7be8e46da8e375eb4f9152fdd4d91617116db2",
+    "ExcelOutput/RewardData.json": "a00ac57c99288b4fc6af49d4739cbd841419d503b17500b981c5cd946df41afa",
+    "ExcelOutput/GridFightDivisionInfo.json": "b3b74e27a6425a639c3b8fa4739471dad6340d89c7410e22627c8a5afd55a664",
+    "TextMap/TextMapCHS.json": "d35c053373302d4afb0ad942710ffdf2758c84aa9f64992b5ba789c30ae3307a"
+  },
+  "counts": {
+    "total": 67,
+    "ordinary": 44,
+    "divisionRestricted": 23,
+    "retained": 23
+  },
+  "evidence": [
+    {
+      "questId": 7300302,
+      "title": "激活6连击",
+      "finishType": "GridFightTraitAfterGameplaySettle",
+      "finishWayId": 7300302,
+      "rewardId": 331602,
+      "modes": [
+        1,
+        2
+      ],
+      "requiresVictory": true
+    },
+    {
+      "questId": 7300305,
+      "title": "激活7追击",
+      "finishType": "GridFightTraitAfterGameplaySettle",
+      "finishWayId": 7300305,
+      "rewardId": 331605,
+      "modes": [
+        1,
+        2
+      ],
+      "requiresVictory": true
+    },
+    {
+      "questId": 7300308,
+      "title": "激活7持续伤害",
+      "finishType": "GridFightTraitAfterGameplaySettle",
+      "finishWayId": 7300308,
+      "rewardId": 331608,
+      "modes": [
+        1,
+        2
+      ],
+      "requiresVictory": true
+    },
+    {
+      "questId": 7300311,
+      "title": "激活6群攻",
+      "finishType": "GridFightTraitAfterGameplaySettle",
+      "finishWayId": 7300311,
+      "rewardId": 331611,
+      "modes": [
+        1,
+        2
+      ],
+      "requiresVictory": true
+    },
+    {
+      "questId": 7300314,
+      "title": "激活6击破",
+      "finishType": "GridFightTraitAfterGameplaySettle",
+      "finishWayId": 7300314,
+      "rewardId": 331614,
+      "modes": [
+        1,
+        2
+      ],
+      "requiresVictory": true
+    },
+    {
+      "questId": 7300317,
+      "title": "激活4召唤",
+      "finishType": "GridFightTraitAfterGameplaySettle",
+      "finishWayId": 7300317,
+      "rewardId": 331617,
+      "modes": [
+        1,
+        2
+      ],
+      "requiresVictory": true
+    },
+    {
+      "questId": 7300320,
+      "title": "激活6欢愉",
+      "finishType": "GridFightTraitAfterGameplaySettle",
+      "finishWayId": 7300320,
+      "rewardId": 331620,
+      "modes": [
+        1,
+        2
+      ],
+      "requiresVictory": true
+    },
+    {
+      "questId": 7300323,
+      "title": "激活4反击",
+      "finishType": "GridFightTraitAfterGameplaySettle",
+      "finishWayId": 7300323,
+      "rewardId": 331623,
+      "modes": [
+        1,
+        2
+      ],
+      "requiresVictory": true
+    },
+    {
+      "questId": 7300326,
+      "title": "激活4能量",
+      "finishType": "GridFightTraitAfterGameplaySettle",
+      "finishWayId": 7300326,
+      "rewardId": 331626,
+      "modes": [
+        1,
+        2
+      ],
+      "requiresVictory": true
+    },
+    {
+      "questId": 7300329,
+      "title": "激活6治疗",
+      "finishType": "GridFightTraitAfterGameplaySettle",
+      "finishWayId": 7300329,
+      "rewardId": 331629,
+      "modes": [
+        1,
+        2
+      ],
+      "requiresVictory": true
+    },
+    {
+      "questId": 7300331,
+      "title": "激活3守护",
+      "finishType": "GridFightTraitAfterGameplaySettle",
+      "finishWayId": 7300331,
+      "rewardId": 331631,
+      "modes": [
+        1,
+        2
+      ],
+      "requiresVictory": true
+    },
+    {
+      "questId": 7300334,
+      "title": "激活6仙舟舰队",
+      "finishType": "GridFightTraitAfterGameplaySettle",
+      "finishWayId": 7300334,
+      "rewardId": 331634,
+      "modes": [
+        1,
+        2
+      ],
+      "requiresVictory": true
+    },
+    {
+      "questId": 7300337,
+      "title": "激活7奇兽花园",
+      "finishType": "GridFightTraitAfterGameplaySettle",
+      "finishWayId": 7300337,
+      "rewardId": 331637,
+      "modes": [
+        1,
+        2
+      ],
+      "requiresVictory": true
+    },
+    {
+      "questId": 7300340,
+      "title": "激活7幻月游戏",
+      "finishType": "GridFightTraitAfterGameplaySettle",
+      "finishWayId": 7300340,
+      "rewardId": 331640,
+      "modes": [
+        1,
+        2
+      ],
+      "requiresVictory": true
+    },
+    {
+      "questId": 7300343,
+      "title": "激活6星间旅人",
+      "finishType": "GridFightTraitAfterGameplaySettle",
+      "finishWayId": 7300343,
+      "rewardId": 331643,
+      "modes": [
+        1,
+        2
+      ],
+      "requiresVictory": true
+    },
+    {
+      "questId": 7300346,
+      "title": "激活6开拓银轨",
+      "finishType": "GridFightTraitAfterGameplaySettle",
+      "finishWayId": 7300346,
+      "rewardId": 331646,
+      "modes": [
+        1,
+        2
+      ],
+      "requiresVictory": true
+    },
+    {
+      "questId": 7300349,
+      "title": "激活5云上五骁",
+      "finishType": "GridFightTraitAfterGameplaySettle",
+      "finishWayId": 7300349,
+      "rewardId": 331649,
+      "modes": [
+        1,
+        2
+      ],
+      "requiresVictory": true
+    },
+    {
+      "questId": 7300352,
+      "title": "激活5星核猎手",
+      "finishType": "GridFightTraitAfterGameplaySettle",
+      "finishWayId": 7300352,
+      "rewardId": 331652,
+      "modes": [
+        1,
+        2
+      ],
+      "requiresVictory": true
+    },
+    {
+      "questId": 7300355,
+      "title": "激活5小小巨人",
+      "finishType": "GridFightTraitAfterGameplaySettle",
+      "finishWayId": 7300355,
+      "rewardId": 331655,
+      "modes": [
+        1,
+        2
+      ],
+      "requiresVictory": true
+    },
+    {
+      "questId": 7300358,
+      "title": "激活4梦境交织",
+      "finishType": "GridFightTraitAfterGameplaySettle",
+      "finishWayId": 7300358,
+      "rewardId": 331658,
+      "modes": [
+        1,
+        2
+      ],
+      "requiresVictory": true
+    },
+    {
+      "questId": 7300360,
+      "title": "激活4少女乐队",
+      "finishType": "GridFightTraitAfterGameplaySettle",
+      "finishWayId": 7300360,
+      "rewardId": 331660,
+      "modes": [
+        1,
+        2
+      ],
+      "requiresVictory": true
+    },
+    {
+      "questId": 7300363,
+      "title": "激活4黄金大饭店",
+      "finishType": "GridFightTraitAfterGameplaySettle",
+      "finishWayId": 7300363,
+      "rewardId": 331663,
+      "modes": [
+        1,
+        2
+      ],
+      "requiresVictory": true
+    },
+    {
+      "questId": 7300366,
+      "title": "激活【4三星】千星商会",
+      "finishType": "GridFightSettleRoleCntWithTraitAndStar",
+      "finishWayId": 7300366,
+      "rewardId": 331666,
+      "modes": [
+        1,
+        2
+      ],
+      "requiresVictory": true
+    }
+  ],
+  "tasksSha256": "ec54ce50a459bb3442101109879b57b8f837c545068abf646b306cf3faebefdf",
+  "snapshotSha256": "15dc6a54edd68af2188493728d2e3002bbea62dafa3382fd5c5fe9a9904401dc"
+}

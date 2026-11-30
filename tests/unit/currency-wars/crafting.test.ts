@@ -17,7 +17,7 @@ import { evaluateLineup } from '../../../src/tools/currency-wars/evaluate'
 import { emblem, request, role, toy } from './helpers'
 
 function fixture() {
-  const snapshot = toy([role(1, [2007]), role(2, [2008])], [2004, 2012, 1001])
+  const snapshot = toy([role(1, [200702]), role(2, [200802])], [200402, 201102, 100502])
   const craft = (CraftID: number, CraftEquipID: number, CostEquipList: number[]) => ({
     CraftID,
     CraftEquipID,
@@ -25,16 +25,16 @@ function fixture() {
   })
   const input: Record<string, unknown> = {
     'ExcelOutput/GridFightCraftConfig.json': [
-      craft(1, emblem(2004), [11, 12]),
-      craft(2, emblem(2012), [12, 13]),
-      craft(3, emblem(2012), [11, 13]),
-      craft(4, emblem(2012), [13, 11]),
-      craft(5, emblem(1001), [11, 12]),
+      craft(1, emblem(200402), [11, 12]),
+      craft(2, emblem(201102), [12, 13]),
+      craft(3, emblem(201102), [11, 13]),
+      craft(4, emblem(201102), [13, 11]),
+      craft(5, emblem(100502), [11, 12]),
       craft(6, 99, [11, 11]),
     ],
     'ExcelOutput/GridFightSeasonCraft.json': [1, 2, 3, 4, 6]
-      .map((CraftID) => ({ CraftID, SeasonID: 1 }))
-      .concat([{ CraftID: 5, SeasonID: 2 }]),
+      .map((CraftID) => ({ CraftID, SeasonID: 2 }))
+      .concat([{ CraftID: 5, SeasonID: 1 }]),
     'ExcelOutput/GridFightEquipment.json': [
       ...snapshot.emblems.map((e) => ({ ID: e.id, EquipCategory: 'Emblem' })),
       { ID: 11, EquipCategory: 'Basic' },
@@ -59,12 +59,14 @@ describe('independent craft catalog', () => {
   it('joins by equipment ID, filters seasons, preserves alternatives and deduplicates ingredient order with provenance', () => {
     const { snapshot, input, icons } = fixture()
     const catalog = projectCraftCatalog(input, snapshot, icons)
-    expect(catalog.recipes[String(emblem(2004))]).toEqual([{ craftIds: [1], materials: [11, 12] }])
-    expect(catalog.recipes[String(emblem(2012))]).toEqual([
+    expect(catalog.recipes[String(emblem(200402))]).toEqual([
+      { craftIds: [1], materials: [11, 12] },
+    ])
+    expect(catalog.recipes[String(emblem(201102))]).toEqual([
       { craftIds: [2], materials: [12, 13] },
       { craftIds: [3, 4], materials: [11, 13] },
     ])
-    expect(catalog.recipes[String(emblem(1001))]).toEqual([])
+    expect(catalog.recipes[String(emblem(100502))]).toEqual([])
     expect(catalog.materials.map((m) => [m.id, m.name])).toEqual([
       [11, '基础装备'],
       [12, '钻石'],
@@ -79,7 +81,7 @@ describe('independent craft catalog', () => {
     crafts[0]!.CostEquipList = [13, 13]
     expect(parseSource('{"Hash":18446744073709551615}')).toEqual({ Hash: '18446744073709551615' })
     const catalog = projectCraftCatalog(input, snapshot, icons)
-    expect(catalog.recipes[String(emblem(2004))]![0]!.materials).toEqual([13, 13])
+    expect(catalog.recipes[String(emblem(200402))]![0]!.materials).toEqual([13, 13])
     expect(catalog.materials.find((m) => m.id === 13)!.name).toBe('特殊材料')
   })
 
@@ -95,7 +97,7 @@ describe('independent craft catalog', () => {
       serializeCraftData(first),
     )
     expect(first.materials.every((m) => m.icon === undefined)).toBe(true)
-    expect(first.recipes[String(emblem(2012))]).toHaveLength(2)
+    expect(first.recipes[String(emblem(201102))]).toHaveLength(2)
   })
 
   it.each([
@@ -121,7 +123,7 @@ describe('independent craft catalog', () => {
       SeasonID: number
     }[]
     if (defect === 'source') delete input['ExcelOutput/GridFightCraftConfig.json']
-    if (defect === 'season') seasons.push({ CraftID: 999, SeasonID: 1 })
+    if (defect === 'season') seasons.push({ CraftID: 999, SeasonID: 2 })
     if (defect === 'output') crafts[0]!.CraftEquipID = 999
     if (defect === 'material') crafts[0]!.CostEquipList = [11, 999]
     if (defect === 'item')
@@ -148,14 +150,14 @@ describe('independent craft catalog', () => {
     (defect) => {
       const { snapshot, input, icons } = fixture()
       const catalog = projectCraftCatalog(input, snapshot, icons)
-      if (defect === 'coverage') delete catalog.recipes[String(emblem(1001))]
+      if (defect === 'coverage') delete catalog.recipes[String(emblem(100502))]
       if (defect === 'pair')
-        catalog.recipes[String(emblem(2012))]!.push({ craftIds: [100], materials: [13, 12] })
-      if (defect === 'craftId') catalog.recipes[String(emblem(2012))]![0]!.craftIds = [1]
-      if (defect === 'material') catalog.recipes[String(emblem(2012))]![0]!.materials = [11, 999]
+        catalog.recipes[String(emblem(201102))]!.push({ craftIds: [100], materials: [13, 12] })
+      if (defect === 'craftId') catalog.recipes[String(emblem(201102))]![0]!.craftIds = [1]
+      if (defect === 'material') catalog.recipes[String(emblem(201102))]![0]!.materials = [11, 999]
       if (defect === 'icon')
         catalog.materials[0]!.icon = 'game-assets/currency-war-equipments/../11.webp'
-      if (defect === 'season') catalog.seasonId = 2
+      if (defect === 'season') catalog.seasonId = 1
       expect(() => assertCraftCatalog(catalog, snapshot)).toThrow()
     },
   )
@@ -166,15 +168,15 @@ describe('independent craft catalog', () => {
     expect(Object.keys(crafts.recipes)).toHaveLength(snapshot.emblems.length)
     expect(Object.values(crafts.recipes).filter((r) => r.length)).toHaveLength(17)
     expect(Object.values(crafts.recipes).flat()).toHaveLength(18)
-    expect(crafts.recipes['35052012']).toEqual([
-      { craftIds: [57], materials: [350602, 352101] },
-      { craftIds: [58], materials: [350601, 352101] },
+    expect(crafts.recipes['355200702']).toEqual([
+      { craftIds: [77], materials: [350602, 352101] },
+      { craftIds: [78], materials: [350601, 352101] },
     ])
     expect(
       Object.entries(crafts.recipes)
         .filter(([, r]) => !r.length)
         .map(([id]) => Number(id)),
-    ).toEqual([35051001, 35051013, 35052005, 35052009, 35052010])
+    ).toEqual([355100602, 355101202, 355201002, 355201102])
     expect(crafts.materials).toHaveLength(11)
     expect(crafts.materials.every((m) => !!m.icon)).toBe(true)
     const bytes = readFileSync(
@@ -191,8 +193,8 @@ describe('single-lineup emblem demand', () => {
     const solution = {
       lineup: {
         members: [
-          { formId: '1', emblemIds: [emblem(2004), emblem(2012)] },
-          { formId: '2', emblemIds: [emblem(2004), emblem(1001)] },
+          { formId: '1', emblemIds: [emblem(200402), emblem(201102)] },
+          { formId: '2', emblemIds: [emblem(200402), emblem(100502)] },
         ],
       },
     }
@@ -201,9 +203,9 @@ describe('single-lineup emblem demand', () => {
     expect(evaluation.valid, evaluation.errors.join(';')).toBe(true)
     const summary = summarizeEmblemDemand(solution)
     expect(summary).toEqual([
-      { emblemId: emblem(2004), count: 2 },
-      { emblemId: emblem(1001), count: 1 },
-      { emblemId: emblem(2012), count: 1 },
+      { emblemId: emblem(200402), count: 2 },
+      { emblemId: emblem(100502), count: 1 },
+      { emblemId: emblem(201102), count: 1 },
     ])
     expect(summary.reduce((n, row) => n + row.count, 0)).toBe(evaluation.emblemCount)
     const demands = createEmblemDemand(
@@ -211,18 +213,18 @@ describe('single-lineup emblem demand', () => {
       snapshot,
       projectCraftCatalog(input, snapshot, icons),
       {
-        schemaVersion: 1,
+        schemaVersion: 2,
         costs: {},
         portraits: {},
-        emblems: {
-          2004: 'game-assets/emblem/2004.webp',
-          1001: 'game-assets/emblem/1001.webp',
-          2012: 'game-assets/emblem/2012.webp',
-        },
+        traits: {},
+        positions: {},
+        emblems: Object.fromEntries(
+          snapshot.emblems.map(({ id }) => [id, `game-assets/emblem-s2/${id}.webp`]),
+        ),
       },
       '/hsr/',
     )
-    expect(demands[0]!.icon).toBe('/hsr/game-assets/emblem/2004.webp')
+    expect(demands[0]!.icon).toBe('/hsr/game-assets/emblem-s2/700402.webp')
     expect(demands[0]!.recipes[0]!.materials[0]!.icon).toBe(
       '/hsr/game-assets/currency-war-equipments/11.webp',
     )
@@ -233,16 +235,16 @@ describe('single-lineup emblem demand', () => {
 
   it('keeps input lineups independent, handles empty lineups and permits missing material icons', () => {
     const { snapshot, input } = fixture()
-    const a = { lineup: { members: [{ formId: '1', emblemIds: [emblem(2012)] }] } }
+    const a = { lineup: { members: [{ formId: '1', emblemIds: [emblem(201102)] }] } }
     const b = { lineup: { members: [{ formId: '1', emblemIds: [] }] } }
-    expect(summarizeEmblemDemand(a)).toEqual([{ emblemId: emblem(2012), count: 1 }])
+    expect(summarizeEmblemDemand(a)).toEqual([{ emblemId: emblem(201102), count: 1 }])
     expect(summarizeEmblemDemand(b)).toEqual([])
     expect(summarizeEmblemDemand({ lineup: { members: [] } })).toEqual([])
     const demands = createEmblemDemand(
       a,
       snapshot,
       projectCraftCatalog(input, snapshot, new Set()),
-      { schemaVersion: 1, costs: {}, portraits: {}, emblems: {} },
+      { schemaVersion: 2, costs: {}, portraits: {}, emblems: {}, traits: {}, positions: {} },
       '/',
     )
     expect(demands[0]!.recipes[0]!.materials.every((m) => m.icon === undefined && m.name)).toBe(

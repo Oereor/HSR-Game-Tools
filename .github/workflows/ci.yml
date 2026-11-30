@@ -55,5 +55,12 @@ jobs:
       - name: Validate planner presets
         run: npm run validate:planner-presets
 
+      - name: Validate Currency Wars data
+        run: |
+          npm run validate:currency-wars
+          npm run validate:currency-wars-visuals
+          npm run validate:currency-wars-crafts
+          npm run validate:currency-wars-tasks
+
       - name: Production build
         run: npm run build

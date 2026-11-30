@@ -1,186 +1,148 @@
 import { describe, expect, it } from 'vitest'
 import { evaluateLineup } from '../../../src/tools/currency-wars/evaluate'
-import { buildModel } from '../../../src/tools/currency-wars/model'
 import { solveCurrencyWars } from '../../../src/tools/currency-wars/solve'
 import { loadPageData } from '../../../src/tools/currency-wars/ui/data'
-import { createVisuals, sortVisualMembers } from '../../../src/tools/currency-wars/ui/visuals'
-import { emblem, navigator, request, role, task, toy } from './helpers'
-import type { Snapshot } from '../../../src/tools/currency-wars/types'
+import { emblem, request, role, task, toy } from './helpers'
 
-describe('Issue 4 special rules', () => {
-  it('restricts regular Jing Yuan consistently without editing source forms or costs', async () => {
-    const { snapshot, visuals } = loadPageData()
-    const input = request([task(1007, 1)])
-    const model = buildModel(snapshot, input)
-    expect(model.roleColumns.has('1204')).toBe(true)
-    for (const formId of ['12041', '12042']) {
-      expect(snapshot.roles.some((r) => r.id === formId)).toBe(true)
-      expect(model.roleColumns.has(formId)).toBe(false)
-      expect(evaluateLineup(snapshot, input, { members: [{ formId, emblemIds: [] }] }).valid).toBe(
-        false,
-      )
-    }
-    expect([visuals.costs['1204'], visuals.costs['12041'], visuals.costs['12042']]).toEqual([
-      5, 1, 3,
-    ])
-    const restricted: Snapshot = {
-      ...snapshot,
-      roles: (snapshot as Snapshot).roles.filter((r) => ['1204', '12041', '12042'].includes(r.id)),
-    }
-    const result = await solveCurrencyWars(restricted, { ...input, emblemBudget: 0 })
-    expect(result.status, result.message).toBe('optimal')
-    expect(result.lineup!.members.map((m) => m.formId)).toEqual(['1204'])
+const dhil = role(121302, [100502, 300102])
+const aha = role(151132, [200702, 300602])
+const sunday = role(131302, [100302, 100502])
+const spark = role(150102, [200702, 101102])
+const assignment = (formId: string, ...emblemIds: number[]) => ({ formId, emblemIds })
+
+describe('Season 2 mechanisms', () => {
+  it('keeps innate and granted memberships distinct while counting each employee once', () => {
+    const snapshot = toy([aha, sunday, spark, dhil, role(1, [100302])], [100302, 200702, 100602])
+    const input = request([], { slots: 4 })
+    const without = evaluateLineup(snapshot, input, {
+      members: [assignment(sunday.id, emblem(200702)), assignment(spark.id, emblem(100302))],
+    })
+    expect(without.valid).toBe(true)
+    expect(without.members.every((member) => !member.ahaGrantedTraits.length)).toBe(true)
+    const members = [
+      assignment(aha.id, emblem(100602)),
+      assignment(sunday.id),
+      assignment(spark.id),
+      { ...assignment(dhil.id), selectedClassTraitId: 200402 },
+    ]
+    const granted = evaluateLineup(snapshot, input, { members })
+    expect(granted.valid).toBe(true)
+    const all = members.map((member) => member.formId)
+    for (const traitId of [100302, 200702])
+      expect(granted.traits.find((trait) => trait.traitId === traitId)).toMatchObject({
+        count: 4,
+        contributors: all,
+      })
+    expect(granted.members[0]).toMatchObject({
+      grantsTeamTraits: true,
+      ahaGrantedTraits: [100302],
+      emblemTraits: [100602],
+    })
+    expect(granted.members[1]).toMatchObject({
+      innateTraits: [100302, 100502],
+      ahaGrantedTraits: [200702],
+    })
+    expect(granted.members[2]).toMatchObject({
+      innateTraits: [200702, 101102],
+      ahaGrantedTraits: [100302],
+    })
+    expect(granted.members[3]).toMatchObject({
+      selectedClassTraitId: 200402,
+      ahaGrantedTraits: [100302, 200702],
+    })
+    expect(granted.warnings).toEqual(['dhil-summon-unmodeled'])
+    for (const equipment of [emblem(100302), emblem(200702)])
+      expect(
+        evaluateLineup(snapshot, input, {
+          members: [assignment(aha.id), assignment(dhil.id, equipment)].map((member) =>
+            member.formId === dhil.id ? { ...member, selectedClassTraitId: 200402 } : member,
+          ),
+        }).valid,
+      ).toBe(false)
+    expect(
+      evaluateLineup(snapshot, input, { members: [...members.slice(0, 3), assignment(sunday.id)] })
+        .valid,
+    ).toBe(false)
   })
 
-  it.each([
-    ['8007', 2004, 2012],
-    ['8009', 2012, 2004],
-  ] as const)(
-    'models %s granting both Classes to Himeko while keeping Trailblazer innate traits exclusive',
-    async (id, own, other) => {
-      const target = role(Number(id), [1001, own], { identityId: 8007 })
-      const snapshot = toy([navigator, target])
-      const input = request([task(2004, 1), task(2012, 1)], { slots: 2, emblemBudget: 0 })
-      const result = await solveCurrencyWars(snapshot, input)
-      expect(result.status, result.message).toBe('optimal')
-      expect(result.evaluation!.completedCount).toBe(2)
-      expect(result.lineup!.members.find((m) => m.formId === navigator.id)!.navigatorTarget).toBe(
-        id,
-      )
-      expect(
-        result.evaluation!.members.find((m) => m.formId === navigator.id)!.extraTraits.sort(),
-      ).toEqual([2004, 2012])
-      const evaluated = result.evaluation!.members.find((m) => m.formId === id)!
-      expect(evaluated.finalTraits).toContain(own)
-      expect(evaluated.finalTraits).not.toContain(other)
-      expect(result.evaluation!.traits.find((t) => t.traitId === own)!.count).toBe(2)
-      expect(result.evaluation!.traits.find((t) => t.traitId === other)!.count).toBe(1)
-    },
-  )
-
-  it.each([8007, 8009])(
-    'inherits only the two granted Classes and preserves equipment conflicts for target %s',
-    async (id) => {
-      const own = id === 8007 ? 2004 : 2012
-      const other = id === 8007 ? 2012 : 2004
-      const snapshot = toy(
-        [navigator, role(id, [1001, own], { identityId: 8007 })],
-        [own, other, 2007],
-      )
-      const input = request([task(other, 2), task(2007, 2)], {
-        slots: 2,
-        emblemBudget: 2,
-        objective: 'min-emblems',
-      })
-      const lineup = {
-        members: [
-          { formId: navigator.id, emblemIds: [], navigatorTarget: String(id) },
-          { formId: String(id), emblemIds: [emblem(other), emblem(2007)] },
-        ],
-      }
-      const evaluation = evaluateLineup(snapshot, input, lineup)
-      expect(evaluation.valid, evaluation.errors.join('; ')).toBe(true)
-      expect(evaluation.members.find((m) => m.formId === navigator.id)!.extraTraits.sort()).toEqual(
-        [2004, 2012],
-      )
-      expect(evaluation.members.find((m) => m.formId === String(id))!.finalTraits).toEqual([
-        1001,
-        own,
-        other,
-        2007,
-      ])
-      expect(evaluation.traits.find((t) => t.traitId === 2007)!.contributors).toEqual([String(id)])
-      expect(evaluation.traits.find((t) => t.traitId === other)!.count).toBe(2)
-      expect(evaluation.completedCount).toBe(1)
-      const result = await solveCurrencyWars(snapshot, input)
-      expect(result.status, result.message).toBe('optimal')
-      expect(result.evaluation!.completedCount).toBe(1)
-      expect(result.evaluation!.emblemCount).toBe(1)
-      for (const conflict of [own, other]) {
-        const bad = {
-          members: [{ ...lineup.members[0]!, emblemIds: [emblem(conflict)] }, lineup.members[1]!],
-        }
-        expect(
-          evaluateLineup(snapshot, { ...input, emblemBudget: 3 }, bad).errors.some((e) =>
-            e.includes('inherited trait conflict'),
-          ),
-        ).toBe(true)
-      }
-      const sharedEmblem = evaluateLineup(
-        snapshot,
-        { ...input, emblemBudget: 3 },
-        {
-          members: [{ ...lineup.members[0]!, emblemIds: [emblem(2007)] }, lineup.members[1]!],
-        },
-      )
-      expect(sharedEmblem.valid, sharedEmblem.errors.join('; ')).toBe(true)
-      expect(sharedEmblem.completedCount).toBe(2)
-      expect(
-        sharedEmblem.members.find((m) => m.formId === navigator.id)!.extraTraits.sort(),
-      ).toEqual([2004, 2012])
-      const innateConflict = toy([
-        { ...navigator, innateTraits: [...navigator.innateTraits, other] },
-        snapshot.roles[1]!,
-      ])
-      const blocked = await solveCurrencyWars(
-        innateConflict,
-        request([task(own, 2)], { slots: 2, emblemBudget: 0 }),
-      )
-      expect(blocked.evaluation!.completedCount, blocked.message).toBe(0)
-    },
-  )
-
-  it('preserves identity exclusion and ordinary-target inheritance', async () => {
-    const snapshot = toy([
-      navigator,
-      role(8007, [1001, 2004], { identityId: 8007 }),
-      role(8009, [1001, 2012], { identityId: 8007 }),
-      role(1, [1001, 2007]),
+  it('requires a legal class choice only when Imbibitor Lunae is selected, and allows other emblems', () => {
+    const snapshot = toy([dhil, sunday], [200402, 200802])
+    const input = request([task(200402, 1)], { slots: 1 })
+    const absent = evaluateLineup(snapshot, input, { members: [assignment(sunday.id)] })
+    expect(absent.warnings).toEqual([])
+    expect(absent.completedCount).toBe(0)
+    for (const member of [
+      assignment(dhil.id),
+      { ...assignment(dhil.id), selectedClassTraitId: 200702 },
+      { ...assignment(dhil.id, emblem(200402)), selectedClassTraitId: 200402 },
+      { ...assignment(sunday.id), selectedClassTraitId: 200402 },
     ])
-    const input = request([task(2004, 1), task(2012, 1)])
-    expect(
-      evaluateLineup(snapshot, input, {
-        members: [
-          { formId: '8007', emblemIds: [] },
-          { formId: '8009', emblemIds: [] },
-        ],
-      }).valid,
-    ).toBe(false)
-    const ordinary = evaluateLineup(snapshot, input, {
+      expect(evaluateLineup(snapshot, input, { members: [member] }).valid).toBe(false)
+    const valid = evaluateLineup(snapshot, input, {
+      members: [{ ...assignment(dhil.id, emblem(200802)), selectedClassTraitId: 200402 }],
+    })
+    expect(valid.valid).toBe(true)
+    expect(valid.completedCount).toBe(1)
+    expect(valid.members[0]?.finalTraits).toEqual([100502, 300102, 200402, 200802])
+    expect(valid.members).toHaveLength(1)
+    expect(loadPageData().snapshot.roles.some((employee) => employee.roleId === 141402)).toBe(false)
+  })
+
+  it.each([null, 1, null, null, 4, null].map((activation, count) => [count, activation] as const))(
+    'computes the band activation for %i members',
+    (count, activeThreshold) => {
+      const snapshot = toy(Array.from({ length: 5 }, (_, index) => role(index + 1, [101102])))
+      const input = request([task(101102, 4)], { slots: 5 })
+      const result = evaluateLineup(snapshot, input, {
+        members: snapshot.roles.slice(0, count).map((employee) => assignment(employee.id)),
+      })
+      expect(result.traits.find((trait) => trait.traitId === 101102)).toMatchObject({
+        count,
+        activeThreshold,
+      })
+      expect(result.tasks[0]?.completed).toBe(count === 4)
+    },
+  )
+
+  it('counts starred-task emblem carriers as reachable members without simulating stars', () => {
+    const snapshot = toy([role(1, [100602]), role(2, [100602]), role(3, []), role(4, [])], [100602])
+    const objective = { ...task(100602, 4), requiredMemberStars: 3 } as const
+    const result = evaluateLineup(snapshot, request([objective], { slots: 4 }), {
       members: [
-        { formId: navigator.id, emblemIds: [], navigatorTarget: '1' },
-        { formId: '1', emblemIds: [] },
+        assignment('1'),
+        assignment('2'),
+        assignment('3', emblem(100602)),
+        assignment('4', emblem(100602)),
       ],
     })
-    expect(ordinary.members.find((m) => m.formId === navigator.id)!.extraTraits).toEqual([2007])
-    const result = await solveCurrencyWars(snapshot, input)
-    expect(
-      result.lineup!.members.filter((m) => ['8007', '8009'].includes(m.formId)).length,
-    ).toBeLessThanOrEqual(1)
+    expect(result.valid).toBe(true)
+    expect(result.tasks).toEqual([{ ...objective, actualCount: 4, completed: true }])
+    expect(result.traits.find((trait) => trait.traitId === 100602)?.contributors).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+    ])
   })
 
-  it('maps both Trailblazer portraits to Stelle and sorts only a presentation copy', () => {
-    const { snapshot, visuals } = loadPageData()
-    const view = createVisuals(snapshot, visuals, '/hsr/')
-    const lineup = {
-      members: ['8009', '1204', '8007', '12041'].map((formId) => ({ formId, emblemIds: [] })),
-    }
-    const evaluation = evaluateLineup(snapshot, request(), lineup)
-    const members = lineup.members.map((m) =>
-      view.member(
-        m,
-        evaluation.members.find((e) => e.formId === m.formId)!,
-      ),
+  it('solves the official grant tasks together without either grant emblem', async () => {
+    const { snapshot, tasks } = loadPageData()
+    const input = request(
+      tasks.filter((goal) => [100302, 200702].includes(goal.traitId)),
+      {
+        slots: 7,
+        emblemBudget: 39,
+        objective: 'min-emblems',
+      },
     )
-    for (const member of members.filter((m) => m.role.identityId === 8007))
-      expect(member.portraitUrl).toBe('/hsr/game-assets/character/8008.webp')
-    expect(sortVisualMembers(members).map((m) => m.role.id)).toEqual([
-      '1204',
-      '8007',
-      '8009',
-      '12041',
-    ])
-    expect(members.map((m) => m.role.id)).toEqual(['8009', '1204', '8007', '12041'])
-    expect(lineup.members.map((m) => m.formId)).toEqual(['8009', '1204', '8007', '12041'])
+    const result = await solveCurrencyWars(snapshot, input)
+    expect(result.status, result.message).toBe('optimal')
+    expect(result.evaluation).toMatchObject({ completedCount: 2, emblemCount: 0 })
+    expect(result.lineup?.members.some((member) => member.formId === '151132')).toBe(true)
+    expect(
+      result.evaluation?.traits
+        .filter((trait) => [100302, 200702].includes(trait.traitId))
+        .map((trait) => trait.count),
+    ).toEqual([7, 7])
   })
 })

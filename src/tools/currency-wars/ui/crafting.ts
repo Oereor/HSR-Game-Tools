@@ -23,7 +23,7 @@ export interface CurrencyWarsCraftCatalog {
 export function assertCraftCatalog(
   value: unknown,
   snapshot: Snapshot,
-  seasonId = 1,
+  seasonId = 2,
 ): asserts value is CurrencyWarsCraftCatalog {
   function requireValue(condition: unknown, message: string): asserts condition {
     if (!condition) throw new Error('Invalid craft catalog: ' + message)
@@ -104,7 +104,7 @@ export function createEmblemDemand(
       emblemId,
       name: emblem.name,
       count,
-      icon: assetUrl(visuals.emblems[String(emblem.traitId)], base),
+      icon: assetUrl(visuals.emblems[String(emblem.id)], base),
       recipes: catalog.recipes[String(emblemId)].map((recipe) => ({
         craftIds: recipe.craftIds,
         materials: recipe.materials.map((id) => {

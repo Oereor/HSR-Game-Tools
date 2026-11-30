@@ -18,6 +18,7 @@ data/currency-wars/visuals.json
 data/currency-wars/visuals-manifest.json
 data/currency-wars/crafts.json
 data/currency-wars/crafts-manifest.json
+data/currency-wars/tasks-manifest.json
 tests/fixtures/action-planner/action-planner-expected.json
 docs/third-party/
 docs/investigations/phase-0-migration-architecture.md

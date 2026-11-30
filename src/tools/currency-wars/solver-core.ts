@@ -141,19 +141,19 @@ export async function solveOneModel(
       const emblemIds = [...built.emblemColumns.get(formId)!]
         .filter(([, c]) => on(c))
         .map(([id]) => id)
-      const targets = [...(built.targetColumns.get(formId) ?? [])]
+      const choices = [...(built.classChoiceColumns.get(formId) ?? [])]
         .filter(([, c]) => on(c))
-        .map(([id]) => id)
-      if (targets.length > 1) throw new Error('Multiple navigator targets')
+        .map(([traitId]) => traitId)
+      if (choices.length > 1) throw new Error('Multiple class choices')
       if (!on(column)) {
-        if (emblemIds.length || targets.length)
-          throw new Error('Unselected role has equipment or target')
+        if (emblemIds.length || choices.length)
+          throw new Error('Unselected role has equipment or class choice')
         continue
       }
       lineup.members.push({
         formId,
         emblemIds,
-        ...(targets.length ? { navigatorTarget: targets[0] } : {}),
+        ...(choices.length ? { selectedClassTraitId: choices[0] } : {}),
       })
     }
     const evaluation = evaluateLineup(snapshot, request, lineup)

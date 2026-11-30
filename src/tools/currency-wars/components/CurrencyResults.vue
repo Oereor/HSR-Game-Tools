@@ -95,18 +95,9 @@ watch(
     <p v-if="result.status === 'feasible'" class="currency-notice currency-notice--warning">
       {{ t('currencyWars.status.feasible') }}
     </p>
-    <p
-      v-for="warning in evaluation.warnings"
-      :key="warning"
-      class="currency-notice currency-notice--warning"
-    >
-      {{
-        t(
-          warning === 'bronya-tie-conservative-lower-bound'
-            ? 'currencyWars.result.bronyaWarning'
-            : 'currencyWars.result.genericWarning',
-        )
-      }}
+    <p class="currency-notice">{{ t('currencyWars.result.reachability') }}</p>
+    <p v-if="evaluation.warnings.includes('dhil-summon-unmodeled')" class="currency-notice">
+      {{ t('currencyWars.result.dhilSummon') }}
     </p>
     <HTabs
       v-model="resultTab"
@@ -170,10 +161,15 @@ watch(
                       <span v-else class="currency-task-count">{{ trait.count }}</span>
                     </span>
                   </div>
-                  <div v-if="trait.tasks.length" class="currency-trait-statuses">
-                    <HBadge tone="success">{{ t('currencyWars.result.targetTask') }}</HBadge>
+                  <div class="currency-trait-statuses">
+                    <HBadge v-if="trait.tasks.length" tone="success">{{
+                      t('currencyWars.result.targetTask')
+                    }}</HBadge>
                     <HBadge v-if="trait.activeThreshold === null" tone="muted">{{
                       t('currencyWars.result.inactiveTrait')
+                    }}</HBadge>
+                    <HBadge v-else tone="muted">{{
+                      t('currencyWars.result.activeTier', { count: trait.activeThreshold })
                     }}</HBadge>
                     <span
                       v-for="task in trait.tasks.filter(
@@ -198,6 +194,17 @@ watch(
                       }}
                     </span>
                   </div>
+                  <template v-for="task in trait.tasks" :key="task.id">
+                    <p v-if="task.requiredMemberStars" class="currency-muted">
+                      {{
+                        t('currencyWars.memberStars', {
+                          count: task.requiredCount,
+                          stars: task.requiredMemberStars,
+                          trait: visuals.trait(trait.traitId).name,
+                        })
+                      }}
+                    </p>
+                  </template>
                 </div>
                 <ul
                   class="currency-contributors"
@@ -262,7 +269,7 @@ watch(
             }}</span>
           </div>
           <p class="currency-detail-position">
-            {{ t(`currencyWars.visual.${selectedMember.position ?? 'unknownPosition'}`) }}
+            {{ t(`currencyWars.visual.${selectedMember.position}`) }}
           </p>
         </div>
       </template>
@@ -290,36 +297,27 @@ watch(
           </ul>
           <span v-else class="currency-muted">—</span>
         </div>
-        <div v-if="selectedMember.role.mechanic" class="currency-detail-section">
-          <template v-if="selectedMember.role.mechanic === 'navigator'">
-            <div v-if="selectedMember.target" class="currency-navigator-target">
-              <span
-                class="currency-detail-target-image"
-                :style="{ background: `var(--p-currency-cost-${selectedMember.targetCost})` }"
-              >
-                <CurrencyImage
-                  :source="visuals.portrait(selectedMember.target.id)"
-                  :name="selectedMember.target.name"
-                  kind="role"
-                />
-              </span>
-              <span>{{
-                t('currencyWars.visual.navigatorTarget', { name: selectedMember.target.name })
-              }}</span>
-            </div>
-            <span v-else class="currency-muted">{{ t('currencyWars.visual.cardNoTarget') }}</span>
-          </template>
-          <CurrencyTrait
-            v-else-if="selectedMember.bronyaTrait"
-            :source="visuals.traitUrl(selectedMember.bronyaTrait.id)"
-            :name="selectedMember.bronyaTrait.name"
-          />
-          <template v-else>
-            <p>{{ t('currencyWars.visual.cardUnassigned') }}</p>
-            <p class="currency-notice currency-notice--warning">
-              {{ t('currencyWars.result.bronyaWarning') }}
-            </p>
-          </template>
+        <div
+          v-if="
+            selectedMember.selectedClass ||
+            selectedMember.grantsTeamTraits ||
+            selectedMember.ahaGranted.length
+          "
+          class="currency-detail-section"
+        >
+          <p v-if="selectedMember.selectedClass">
+            {{
+              t('currencyWars.visual.selectedClass', { name: selectedMember.selectedClass.name })
+            }}
+          </p>
+          <p v-if="selectedMember.grantsTeamTraits">{{ t('currencyWars.visual.ahaGrantsTeam') }}</p>
+          <p v-if="selectedMember.ahaGranted.length">
+            {{
+              t('currencyWars.visual.ahaGranted', {
+                names: selectedMember.ahaGranted.map((trait) => trait.name).join(' · '),
+              })
+            }}
+          </p>
         </div>
       </div>
       <template #footer>
@@ -453,11 +451,6 @@ watch(
   border-radius: 4px;
   overflow: hidden;
 }
-.currency-navigator-target {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
 .currency-detail-emblems {
   display: flex;
   flex-wrap: wrap;
@@ -532,13 +525,6 @@ watch(
   margin: 0;
   color: var(--color-muted);
   font-size: 14px;
-}
-.currency-detail-target-image {
-  width: 48px;
-  height: 48px;
-  flex-shrink: 0;
-  border-radius: 5px;
-  overflow: hidden;
 }
 @media (max-width: 480px) {
   .currency-roster {

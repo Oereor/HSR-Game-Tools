@@ -1,9 +1,11 @@
 export type TraitType = 'camp' | 'class' | 'unique'
+export type ActivationType = 'GreaterEqualThan' | 'Equal'
 
 export interface Trait {
   id: number
   name: string
   type: TraitType
+  activationType: ActivationType
   thresholds: number[]
 }
 
@@ -14,10 +16,6 @@ export interface RoleForm {
   identityId: number
   name: string
   innateTraits: number[]
-  expert: boolean
-  position?: 'front' | 'back'
-  mechanic?: 'navigator' | 'bronya'
-  bronyaSide?: number | 'tie'
 }
 
 export interface Emblem {
@@ -27,22 +25,17 @@ export interface Emblem {
 }
 
 export interface Snapshot {
-  schemaVersion: 1
+  schemaVersion: 2
   traits: Trait[]
   roles: RoleForm[]
   emblems: Emblem[]
-  rules: {
-    trainTraitId: number
-    bronyaTraitIds: [number, number]
-    bronyaTie: 'neither'
-    allowBronyaNavigatorTarget: false
-  }
 }
 
 export interface Task {
   id: string
   traitId: number
   requiredCount: number
+  requiredMemberStars?: 3
 }
 
 export type OptimizationObjective = 'min-roles' | 'min-emblems'
@@ -51,7 +44,6 @@ export interface OptimizationRequest {
   objective: OptimizationObjective
   slots: number
   emblemBudget: number
-  includeExperts: boolean
   timeLimitSeconds: number
   tasks: Task[]
 }
@@ -59,7 +51,7 @@ export interface OptimizationRequest {
 export interface LineupMember {
   formId: string
   emblemIds: number[]
-  navigatorTarget?: string
+  selectedClassTraitId?: number
 }
 
 export interface Lineup {
@@ -70,7 +62,9 @@ export interface MemberEvaluation {
   formId: string
   innateTraits: number[]
   emblemTraits: number[]
-  extraTraits: number[]
+  selectedClassTraitId?: number
+  ahaGrantedTraits: number[]
+  grantsTeamTraits: boolean
   finalTraits: number[]
 }
 
@@ -89,7 +83,7 @@ export interface TaskEvaluation extends Task {
 export interface Evaluation {
   valid: boolean
   errors: string[]
-  warnings: string[]
+  warnings: 'dhil-summon-unmodeled'[]
   members: MemberEvaluation[]
   traits: TraitEvaluation[]
   tasks: TaskEvaluation[]

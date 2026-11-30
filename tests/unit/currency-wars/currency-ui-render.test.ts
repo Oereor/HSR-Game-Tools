@@ -11,7 +11,7 @@ import CurrencyEmblemDemand from '../../../src/tools/currency-wars/components/Cu
 import { loadPageData } from '../../../src/tools/currency-wars/ui/data'
 import { evaluateLineup } from '../../../src/tools/currency-wars/evaluate'
 import type { OptimizationRequest } from '../../../src/tools/currency-wars/types'
-import { bronyaForms, navigator, request as makeRequest, role, task, toy } from './helpers'
+import { request as makeRequest, role, task, toy } from './helpers'
 import type { SolvedAttempt } from '../../../src/tools/currency-wars/ui/session'
 import type {
   ResultMessage,
@@ -132,11 +132,11 @@ describe('Currency Wars Astral UI', () => {
     async (locale) => {
       const nodes = mount(CurrencyWarsPage, locale)
       const switches = () => nodes().filter((entry) => entry.props.role === 'switch')
-      expect(switches()).toHaveLength(25)
+      expect(switches()).toHaveLength(23)
       expect(switches().every((entry) => entry.props['aria-checked'] === false)).toBe(true)
       expect(nodes().find((n) => n.props.type === 'submit')!.props.disabled).toBe(true)
       expect(nodes().some((n) => String(n.props.class).includes('lucide-play'))).toBe(true)
-      expect(nodes().some((n) => text(n).includes('0 / 25'))).toBe(true)
+      expect(nodes().some((n) => text(n).includes('0 / 23'))).toBe(true)
       const messages = locale === 'en' ? en.currencyWars : zh.currencyWars
       click(nodes().find((n) => n.type === 'button' && text(n).includes(messages.form.selectAll))!)
       await flush()
@@ -164,10 +164,10 @@ describe('Currency Wars Astral UI', () => {
       expect(descendants(settingsScroll).some((n) => n.props.id === 'currency-slots')).toBe(true)
       expect(input('currency-slots').props).toMatchObject({ min: 1, max: 13, step: 1 })
       expect(input('currency-budget').props).toMatchObject({ min: 12, max: 39, step: 1 })
-      const increment = locale === 'en' ? 'Increase Emblem budget' : '增加星徽预算'
-      const budgetIncrease = nodes().find((entry) => entry.props['aria-label'] === increment)!
-      expect(budgetIncrease).toBeDefined()
-      click(budgetIncrease)
+      const decrement = locale === 'en' ? 'Decrease Emblem budget' : '减少星徽预算'
+      const budgetDecrease = nodes().find((entry) => entry.props['aria-label'] === decrement)!
+      expect(budgetDecrease).toBeDefined()
+      click(budgetDecrease)
       await flush()
       click(nodes().find((entry) => entry.props.id === 'currency-config-tab-tasks')!)
       await flush()
@@ -185,9 +185,8 @@ describe('Currency Wars Astral UI', () => {
       expect(nodes().some((n) => String(n.props.class).includes('lucide-play'))).toBe(false)
       expect(workers[0]!.messages[0]!.request).toMatchObject({
         slots: 13,
-        emblemBudget: 19,
+        emblemBudget: 38,
         timeLimitSeconds: 60,
-        includeExperts: false,
       })
       expect(workers[0]!.messages[0]!.request.tasks.map((task) => task.id)).toEqual(
         tasks.slice(1).map((task) => task.id),
@@ -233,7 +232,7 @@ describe('Currency Wars Astral UI', () => {
         expect(descendants(button(label)).some((n) => n.type === 'svg')).toBe(true)
       click(button(messages.form.selectAll))
       await flush()
-      input('task-001')
+      input(loadPageData().tasks[0]!.id)
       await flush()
       expect(nodes().filter((n) => n.props.role === 'switch')).toHaveLength(1)
       expect(workers).toHaveLength(0)
@@ -244,7 +243,7 @@ describe('Currency Wars Astral UI', () => {
       await flush()
       const form = nodes().find((n) => n.type === 'form')!
       ;(form.props.onSubmit as (event: unknown) => void)({ preventDefault() {} })
-      expect(workers[0]!.messages[0]!.request.tasks).toHaveLength(25)
+      expect(workers[0]!.messages[0]!.request.tasks).toHaveLength(23)
       input('no-matching-task')
       await flush()
       expect(nodes().filter((n) => n.props.role === 'switch')).toHaveLength(0)
@@ -264,7 +263,6 @@ describe('Currency Wars Astral UI', () => {
       expect(controls.map((n) => n.props.id ?? n.props.type)).toEqual([
         'currency-slots',
         'currency-budget',
-        'checkbox',
         'radio',
         'radio',
       ])
@@ -281,13 +279,12 @@ describe('Currency Wars Astral UI', () => {
 
   it('switches three content tabs without solving and resets only for a new result', async () => {
     const data = loadPageData()
-    const selected = data.snapshot.roles.find((role) => !role.expert && !role.mechanic)!
+    const selected = data.snapshot.roles.find((role) => role.roleId === 131302)!
     const request: OptimizationRequest = {
       objective: 'min-roles',
       slots: 13,
       emblemBudget: 18,
       timeLimitSeconds: 60,
-      includeExperts: false,
       tasks: data.tasks,
     }
     const lineup = { members: [{ formId: selected.id, emblemIds: [] }] }
@@ -361,9 +358,13 @@ describe('Currency Wars Astral UI', () => {
   it.each(['zh-CN', 'en'] as const)(
     'renders merged traits, badges, counts and every target threshold (%s)',
     async (locale) => {
-      const snapshot = toy([role(1, [1005, 1007, 1009]), role(2, [1005]), role(3, [1005])])
+      const snapshot = toy([
+        role(1, [100602, 100102, 100702]),
+        role(2, [100602]),
+        role(3, [100602]),
+      ])
       const request = makeRequest(
-        [task(1005, 2), task(1005, 4), task(1007, 7), task(1007, 1), task(2008, 2)],
+        [task(100602, 2), task(100602, 4), task(100102, 7), task(100102, 1), task(200802, 2)],
         {
           slots: 3,
         },
@@ -381,10 +382,12 @@ describe('Currency Wars Astral UI', () => {
         },
       }
       const catalog = {
-        schemaVersion: 1 as const,
+        schemaVersion: 2 as const,
         costs: Object.fromEntries(snapshot.roles.map((r) => [r.id, 1 as const])),
         portraits: {},
         emblems: {},
+        traits: {},
+        positions: {},
       }
       const nodes = mount(
         defineComponent(
@@ -392,7 +395,7 @@ describe('Currency Wars Astral UI', () => {
             h(CurrencyResults, {
               snapshot,
               catalog,
-              crafts: { schemaVersion: 1, seasonId: 1, materials: [], recipes: {} },
+              crafts: { schemaVersion: 1, seasonId: 2, materials: [], recipes: {} },
               attempt,
               stale: false,
               historical: false,
@@ -424,8 +427,8 @@ describe('Currency Wars Astral UI', () => {
         [messages.result.targetTask, expect.stringContaining('success')],
         [messages.result.inactiveTrait, expect.stringContaining('muted')],
       ])
-      expect(badges(rows[2]!)).toHaveLength(1)
-      expect(badges(rows[3]!)).toHaveLength(0)
+      expect(badges(rows[2]!)).toHaveLength(2)
+      expect(badges(rows[3]!)).toHaveLength(1)
       expect(
         descendants(rows[3]!)
           .filter((n) => String(n.props.class).includes('currency-task-count'))
@@ -472,7 +475,9 @@ describe('Currency Wars Astral UI', () => {
       },
     } as unknown as MessageEvent<ResultMessage>)
     await flush()
-    const expected = 'Tasks completed 0 / 1'
+    const expected = en.currencyWars.result.completedSummary
+      .replace('{completed}', '0')
+      .replace('{total}', '1')
     expect(text(badge()!)).toContain(expected)
     expect(badge()!.parent!.type).toBe('header')
     expect(text(badge()!.parent!)).toContain(en.currencyWars.result.title)
@@ -505,14 +510,14 @@ describe('Currency Wars Astral UI', () => {
 
   it('shows all thirteen contributors and uses the actual form cost even with shared portraits', async () => {
     const forms = [
-      role(1, [1007], { avatarId: 100, identityId: 1 }),
-      role(101, [1007], { avatarId: 100, identityId: 1 }),
+      role(1, [100102], { avatarId: 100, identityId: 1 }),
+      role(101, [100102], { avatarId: 100, identityId: 1 }),
     ]
-    const others = Array.from({ length: 12 }, (_, index) => role(index + 2, [1007]))
+    const others = Array.from({ length: 12 }, (_, index) => role(index + 2, [100102]))
     const snapshot = toy([...forms, ...others])
-    const request = makeRequest([task(1007, 7)], { slots: 13 })
+    const request = makeRequest([task(100102, 7)], { slots: 13 })
     const catalog = {
-      schemaVersion: 1 as const,
+      schemaVersion: 2 as const,
       costs: {
         ...Object.fromEntries(
           others.map((r, index) => [r.id, ((index % 5) + 1) as 1 | 2 | 3 | 4 | 5]),
@@ -522,6 +527,8 @@ describe('Currency Wars Astral UI', () => {
       },
       portraits: { '100': 'game-assets/character/100.webp' },
       emblems: {},
+      traits: {},
+      positions: {},
     }
     const makeAttempt = (formId: string, requestId: number): SolvedAttempt => {
       const lineup = {
@@ -542,7 +549,7 @@ describe('Currency Wars Astral UI', () => {
           h(CurrencyResults, {
             snapshot,
             catalog,
-            crafts: { schemaVersion: 1, seasonId: 1, materials: [], recipes: {} },
+            crafts: { schemaVersion: 1, seasonId: 2, materials: [], recipes: {} },
             attempt: attempt.value,
             stale: false,
             historical: false,
@@ -576,112 +583,28 @@ describe('Currency Wars Astral UI', () => {
   })
 
   it.each(['zh-CN', 'en'] as const)(
-    'shows special metadata in cards and keeps full details and tie warnings (%s)',
-    async (locale) => {
-      const snapshot = toy([
-        navigator,
-        ...bronyaForms,
-        role(8007, [1001, 2004], { identityId: 8007, position: 'front' }),
-        role(8009, [1001, 2012], { identityId: 8007, position: 'back' }),
-        role(1, [1001, 2007]),
-        role(2, [1005]),
-        role(3, [2006]),
-      ])
-      const catalog = {
-        schemaVersion: 1 as const,
-        costs: Object.fromEntries(snapshot.roles.map((r) => [r.id, 3 as const])),
-        portraits: {},
-        emblems: {},
-      }
-      const view = createVisuals(snapshot, catalog)
-      const input = makeRequest([task(3001, 1)], { slots: 4 })
-      const messages = locale === 'en' ? en.currencyWars : zh.currencyWars
-      for (const [formId, expected, target] of [
-        ['8007', messages.visual.front],
-        ['8009', messages.visual.back],
-        ['1510', messages.visual.cardTarget.replace('{name}', '角色1'), '1'],
-        ['1510', messages.visual.cardNoTarget],
-        ['11011', '贝洛伯格'],
-        ['11012', '流派2006'],
-        ['11011:tie', messages.visual.cardUnassigned],
-      ]) {
-        const companion =
-          target ?? (formId === '11011' ? '2' : formId === '11012' ? '3' : undefined)
-        const lineup = {
-          members: [
-            { formId: formId!, emblemIds: [], ...(target ? { navigatorTarget: target } : {}) },
-            ...(companion ? [{ formId: companion, emblemIds: [] }] : []),
-          ],
-        }
-        const evaluation = evaluateLineup(snapshot, input, lineup)
-        expect(evaluation.valid, evaluation.errors.join('; ')).toBe(true)
-        const member = view.member(
-          lineup.members[0]!,
-          evaluation.members.find((m) => m.formId === formId)!,
-        )
-        const nodes = mount(
-          defineComponent(() => () => h(CurrencyRoleCard, { member })),
-          locale,
-        )
-        const secondary = nodes().filter((n) => n.type === 'p')
-        expect(secondary.map(text)).toEqual([expected])
-        expect(nodes().find((n) => n.props['aria-haspopup'] === 'dialog')).toBeDefined()
-      }
-      const lineup = { members: [{ formId: '11011:tie', emblemIds: [] }] }
-      const evaluation = evaluateLineup(snapshot, input, lineup)
-      expect(evaluation.valid).toBe(true)
-      const attempt: SolvedAttempt = {
-        requestId: 1,
-        request: input,
-        result: { request: input, status: 'feasible', elapsedSeconds: 1, lineup, evaluation },
-      }
-      const nodes = mount(
-        defineComponent(
-          () => () =>
-            h(CurrencyResults, {
-              snapshot,
-              catalog,
-              crafts: { schemaVersion: 1, seasonId: 1, materials: [], recipes: {} },
-              attempt,
-              stale: false,
-              historical: false,
-            }),
-        ),
-        locale,
-      )
-      expect(nodes().some((n) => n.text === messages.result.bronyaWarning)).toBe(true)
-      expect(
-        nodes().filter((n) => n.type === 'details' || n.type === 'summary' || n.type === 'h2'),
-      ).toHaveLength(0)
-      click(nodes().find((n) => n.props['aria-haspopup'] === 'dialog')!)
-      await flush()
-      expect(nodes().some((n) => n.props.role === 'dialog')).toBe(true)
-      expect(nodes().some((n) => n.text === messages.visual.cardUnassigned)).toBe(true)
-    },
-  )
-
-  it.each(['zh-CN', 'en'] as const)(
-    'shows authoritative role details and clears replaced selections (%s)',
+    'shows assigned class, Aha grants, star prerequisite and actual equipment (%s)',
     async (locale) => {
       const data = loadPageData()
-      const messages = locale === 'en' ? en : zh
-      const request = makeRequest([], { slots: 13, emblemBudget: 18 })
-      const makeAttempt = (formId: string, requestId: number, target?: string): SolvedAttempt => {
-        const lineup = {
-          members: [
-            { formId, emblemIds: [], ...(target ? { navigatorTarget: target } : {}) },
-            ...(target ? [{ formId: target, emblemIds: [35051001, 35052010, 35052012] }] : []),
-          ],
-        }
-        const evaluation = evaluateLineup(data.snapshot, request, lineup)
-        expect(evaluation.valid, evaluation.errors.join('; ')).toBe(true)
-        return {
-          requestId,
-          request,
-          result: { request, status: 'optimal', elapsedSeconds: 0, lineup, evaluation },
-        }
+      const messages = (locale === 'en' ? en : zh).currencyWars
+      const request = makeRequest(
+        data.tasks.filter((goal) => [100602, 100302, 200702].includes(goal.traitId)),
+        { slots: 3, emblemBudget: 39 },
+      )
+      const lineup = {
+        members: [
+          { formId: '121302', emblemIds: [355100602], selectedClassTraitId: 200402 },
+          { formId: '151132', emblemIds: [] },
+          { formId: '131302', emblemIds: [] },
+        ],
       }
-      const attempt = ref(makeAttempt('1510', 1, '1218'))
+      const evaluation = evaluateLineup(data.snapshot, request, lineup)
+      expect(evaluation.valid).toBe(true)
+      const attempt = ref<SolvedAttempt>({
+        requestId: 1,
+        request,
+        result: { request, status: 'optimal', elapsedSeconds: 1, lineup, evaluation },
+      })
       const nodes = mount(
         defineComponent(
           () => () =>
@@ -695,92 +618,104 @@ describe('Currency Wars Astral UI', () => {
         ),
         locale,
       )
-      const inspect = async (id: string) => {
-        const name = data.snapshot.roles.find((r) => r.id === id)!.name
+      const inspect = async (formId: string) => {
+        const name = data.snapshot.roles.find((employee) => employee.id === formId)!.name
         click(
           nodes().find(
-            (n) =>
-              n.props['aria-label'] ===
-              messages.currencyWars.visual.openDetails.replace('{name}', name),
+            (entry) =>
+              entry.props['aria-label'] === messages.visual.openDetails.replace('{name}', name),
           )!,
         )
         await flush()
-        return nodes().find((n) => n.props.role === 'dialog')!
+        return nodes().find((entry) => entry.props.role === 'dialog')!
       }
-      let dialog = await inspect('1510')
-      const expectedTraits = attempt.value.result.evaluation!.members.find(
-        (m) => m.formId === '1510',
-      )!.finalTraits
-      const traits = descendants(dialog).find((n) => n.props.class === 'currency-detail-traits')!
-      expect(
-        descendants(traits)
-          .filter((n) => String(n.props.class).split(' ').includes('currency-trait-name'))
-          .map(text),
-      ).toEqual(
-        [...new Set(expectedTraits)]
-          .sort((a, b) => a - b)
-          .map((id) => data.snapshot.traits.find((t) => t.id === id)!.name),
-      )
-      expect(descendants(dialog).filter((n) => n.type === 'h3')).toHaveLength(0)
-      const target = descendants(dialog).find(
-        (n) => n.props.class === 'currency-detail-target-image',
+      expect(nodes().some((entry) => entry.text === messages.result.dhilSummon)).toBe(true)
+      const dialog = await inspect('121302')
+      const traits = descendants(dialog).find(
+        (entry) => entry.props.class === 'currency-detail-traits',
       )!
-      expect(target.props.style).toEqual({
-        background: `var(--p-currency-cost-${data.visuals.costs['1218']})`,
-      })
+      const names = descendants(traits)
+        .filter((entry) => entry.props.class === 'currency-trait-name')
+        .map(text)
+      expect(names).toHaveLength(evaluation.members[0]!.finalTraits.length)
+      expect(new Set(names).size).toBe(names.length)
+      expect(text(dialog)).toContain(messages.visual.selectedClass.replace('{name}', '连击'))
+      expect(text(dialog)).toContain(
+        messages.visual.ahaGranted.replace('{names}', '幻月游戏 · 欢愉'),
+      )
       expect(
-        descendants(target).some(
-          (n) => n.type === 'img' && n.props.src === '/game-assets/character/1218.webp',
+        descendants(dialog).some(
+          (entry) => entry.props.src === '/game-assets/emblem-s2/355100602.webp',
         ),
       ).toBe(true)
-      expect(descendants(dialog).some((n) => n.props.class === 'currency-emblem-empty')).toBe(false)
-      const footer = descendants(dialog).find((n) => n.type === 'footer')!
-      expect(descendants(footer).filter((n) => n.type === 'button')).toHaveLength(1)
-      expect(text(footer)).toContain(messages.ui.close)
-
-      // A new solve closes old details even when it arrives while the modal is open.
-      attempt.value = makeAttempt('1218', 2)
+      attempt.value = { ...attempt.value, requestId: 2 }
       await flush()
-      expect(nodes().some((n) => n.props.role === 'dialog')).toBe(false)
-      // Show actual worn emblems, without three empty slots or repeated trait descriptions.
-      attempt.value = makeAttempt('1510', 3, '1218')
-      await flush()
-      dialog = await inspect('1218')
-      const worn = descendants(dialog).find((n) => n.props.class === 'currency-detail-emblems')!
+      expect(nodes().some((entry) => entry.props.role === 'dialog')).toBe(false)
+      const aha = await inspect('151132')
+      expect(text(aha)).toContain(messages.visual.ahaGrantsTeam)
+      expect(text(aha)).toContain(messages.visual.cost.replace('{cost}', '7'))
       expect(
-        descendants(worn)
-          .filter((n) => n.type === 'img')
-          .map((n) => n.props.alt),
-      ).toEqual(
-        [35051001, 35052010, 35052012].map(
-          (id) => data.snapshot.emblems.find((e) => e.id === id)!.name,
+        descendants(aha).some((entry) => entry.props.src === '/game-assets/character/1511.webp'),
+      ).toBe(true)
+      const tab = (name: string) =>
+        nodes().find((entry) => entry.props.id === 'currency-results-tab-' + name)!
+      click(tab('traits'))
+      await flush()
+      expect(
+        nodes().some(
+          (entry) =>
+            entry.text ===
+            messages.memberStars
+              .replace('{count}', '4')
+              .replace('{stars}', '3')
+              .replace('{trait}', '千星商会'),
         ),
-      )
-      for (const [id, index] of ['8007', '8009', '1013', '15061', '15062', '15063', '1510'].map(
-        (id, index) => [id, index] as const,
-      )) {
-        attempt.value = makeAttempt(id, index + 4)
-        await flush()
-        dialog = await inspect(id)
-        expect(
-          descendants(dialog).find((n) => n.props.class === 'currency-detail-portrait')!.props
-            .style,
-        ).toEqual({ background: `var(--p-currency-cost-${data.visuals.costs[id]})` })
-        const position = data.visuals.positions[id as keyof typeof data.visuals.positions]
-        expect(
-          text(descendants(dialog).find((n) => n.props.class === 'currency-detail-position')!),
-        ).toBe(messages.currencyWars.visual[position])
-        expect(
-          descendants(dialog).filter((n) => n.props.class === 'currency-detail-emblems'),
-        ).toHaveLength(0)
-        if (id === '1510') expect(text(dialog)).toContain(messages.currencyWars.visual.cardNoTarget)
-        click(
-          descendants(dialog).find(
-            (n) => n.type === 'button' && text(n).includes(messages.ui.close),
-          )!,
+      ).toBe(true)
+      click(tab('emblems'))
+      await flush()
+      const icons = nodes()
+        .filter((entry) => String(entry.props.src).includes('/emblem-s2/'))
+        .map((entry) => entry.props.src)
+      expect(icons).toEqual(['/game-assets/emblem-s2/355100602.webp'])
+    },
+  )
+
+  it.each(['zh-CN', 'en'] as const)(
+    'shows role card summaries and three accessible emblem slots (%s)',
+    (locale) => {
+      const { snapshot, visuals } = loadPageData()
+      const messages = (locale === 'en' ? en : zh).currencyWars
+      const lineup = {
+        members: [
+          { formId: '121302', emblemIds: [355100602], selectedClassTraitId: 200402 },
+          { formId: '151132', emblemIds: [] },
+          { formId: '800902', emblemIds: [] },
+        ],
+      }
+      const evaluation = evaluateLineup(snapshot, makeRequest([], { slots: 3 }), lineup)
+      expect(evaluation.valid).toBe(true)
+      const view = createVisuals(snapshot, visuals)
+      const summaries = [
+        messages.visual.selectedClass.replace('{name}', '连击'),
+        messages.visual.ahaGrantsTeam,
+        undefined,
+      ]
+      for (const [index, employee] of lineup.members.entries()) {
+        const member = view.member(employee, evaluation.members[index]!)
+        const nodes = mount(
+          defineComponent(() => () => h(CurrencyRoleCard, { member })),
+          locale,
         )
-        await flush()
-        expect(nodes().some((n) => n.props.role === 'dialog')).toBe(false)
+        const summary = nodes().find((entry) => entry.type === 'p')
+        expect(summary ? text(summary) : undefined).toBe(summaries[index])
+        expect(nodes().find((entry) => entry.props['aria-haspopup'] === 'dialog')).toBeDefined()
+        const slots = nodes().filter(
+          (entry) =>
+            entry.props.role === 'img' &&
+            String(entry.props.class).includes('currency-emblem-slot'),
+        )
+        expect(slots).toHaveLength(3)
+        expect(slots[2]?.props['aria-label']).toBe(messages.visual.emptySlot)
       }
     },
   )
