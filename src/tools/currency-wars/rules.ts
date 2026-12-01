@@ -1,11 +1,17 @@
-import type { OptimizationRequest, RoleForm } from './types'
+import type { Task, Trait } from './types'
 
-/** Normal play uses the five-cost form; the source snapshot retains every form. */
-export function isEligibleRole(role: RoleForm, request: OptimizationRequest): boolean {
-  return (request.includeExperts || !role.expert) && !['12041', '12042'].includes(role.id)
-}
+export const DHIL_ROLE_ID = 121302
+export const AHA_ROLE_ID = 151132
+export const DHIL_CLASS_TRAITS: readonly number[] = [200602, 201002, 200402, 200802]
+export const AHA_GRANTED_TRAITS: readonly number[] = [100302, 200702]
+export const ASTROPOLIS_TRAIT_ID = 100602
 
-/** Declarative game exception shared by two independently implemented calculations. */
-export function navigatorGrantedTraits(target: RoleForm): readonly number[] {
-  return target.id === '8007' || target.id === '8009' ? [2004, 2012] : []
+export const DEFAULT_SLOTS = 13
+export const MIN_EMBLEM_BUDGET = 12
+export const MAX_EMBLEM_BUDGET = 39
+export const WEB_TIME_LIMIT = 60
+export const CLI_TIME_LIMIT = 30
+
+export function isExactTask(task: Task, trait: Trait): boolean {
+  return task.requiredMemberStars === undefined && trait.activationType === 'Equal'
 }

@@ -12,7 +12,7 @@ import {
 } from '../../../src/tools/currency-wars/ui/visuals'
 import { checkVisualData, projectPosition } from '../../../scripts/currency-wars/visual-data'
 import { evaluateLineup } from '../../../src/tools/currency-wars/evaluate'
-import { request, task } from './helpers'
+import { request } from './helpers'
 
 describe('currency-wars UI data and visuals', () => {
   it.each(['zh-CN', 'en'] as const)(
@@ -38,156 +38,90 @@ describe('currency-wars UI data and visuals', () => {
     },
   )
 
-  it('maps real trait IDs to local icons, supports subpaths and permits absent icons and legacy catalogs', () => {
-    const { snapshot, visuals } = loadPageData()
-    expect(Object.keys(visuals.traits!)).toHaveLength(32)
-    expect(
-      snapshot.traits.filter((trait) => !visuals.traits![trait.id]).map((trait) => trait.id),
-    ).toEqual([1014])
-    expect(createVisuals(snapshot, visuals).traitUrl(1001)).toBe(
-      '/game-assets/currency-war-traits/1001.webp',
-    )
-    expect(createVisuals(snapshot, visuals, '/hsr/').traitUrl(1001)).toBe(
-      '/hsr/game-assets/currency-war-traits/1001.webp',
-    )
-    expect(createVisuals(snapshot, visuals, '/hsr').traitUrl(1014)).toBeUndefined()
-    const legacy = { ...visuals, traits: undefined }
-    expect(() => assertVisualCatalog(legacy, snapshot)).not.toThrow()
-    expect(createVisuals(snapshot, legacy).traitUrl(1001)).toBeUndefined()
-    for (const path of [
-      'https://example.test/1001.webp',
-      'game-assets/currency-war-traits/../1001.webp',
+  it('maps every S2 trait and emblem by ID and supports both deployment bases', async () => {
+    const { snapshot, visuals, tasks } = loadPageData()
+    expect(tasks).toHaveLength(23)
+    expect(await checkVisualData()).toEqual(visuals)
+    for (const trait of snapshot.traits) {
+      const url = `game-assets/currency-war-traits-s2/${trait.id}.webp`
+      expect(createVisuals(snapshot, visuals).traitUrl(trait.id)).toBe('/' + url)
+      expect(createVisuals(snapshot, visuals, '/hsr/').traitUrl(trait.id)).toBe('/hsr/' + url)
+    }
+    for (const emblem of snapshot.emblems)
+      expect(visuals.emblems[emblem.id]).toBe(`game-assets/emblem-s2/${emblem.id}.webp`)
+    expect(Object.keys(visuals.emblems)).toHaveLength(21)
+    expect(Object.keys(visuals.traits)).toHaveLength(29)
+    expect(() => assertVisualCatalog({ ...visuals, traits: {} }, snapshot)).toThrow()
+    expect(() =>
+      assertVisualCatalog(
+        {
+          ...visuals,
+          emblems: { ...visuals.emblems, 355100102: 'game-assets/emblem-s2/100102.webp' },
+        },
+        snapshot,
+      ),
+    ).toThrow()
+    for (const bad of [
+      'https://example.test/image.webp',
+      'game-assets/currency-war-traits-s2/../100102.webp',
+      'game-assets/currency-war-traits/100102.webp',
     ])
-      expect(assetUrl(path, '/')).toBeUndefined()
-    expect(() =>
-      assertVisualCatalog(
-        { ...visuals, traits: { '1001': 'game-assets/currency-war-traits/1002.webp' } },
-        snapshot,
-      ),
-    ).toThrow()
-    expect(() =>
-      assertVisualCatalog(
-        { ...visuals, traits: { '9999': 'game-assets/currency-war-traits/9999.webp' } },
-        snapshot,
-      ),
-    ).toThrow()
+      expect(assetUrl(bad, '/')).toBeUndefined()
   })
 
-  it('loads all 25 formal tasks and independently verified display metadata', async () => {
-    const data = loadPageData()
-    expect(data.tasks).toHaveLength(25)
-    expect(await checkVisualData()).toEqual(data.visuals)
-    expect(new Set(Object.values(data.visuals.costs))).toEqual(new Set([1, 2, 3, 4, 5]))
-    expect(data.visuals.costs['15061']).toBe(3)
-    expect(data.visuals.costs['15062']).toBe(4)
-    expect(data.visuals.costs['15063']).toBe(5)
-    expect(data.visuals.costs['1204']).toBe(5)
-    expect(data.visuals.costs['12041']).toBe(1)
-    expect(data.visuals.costs['12042']).toBe(3)
-    expect(data.visuals.costs['11011:tie']).toBe(data.visuals.costs['11011'])
-  })
-
-  it('uses avatarId for portraits, traitId for emblems, and always returns three slots', () => {
+  it('uses the Season 2 Trailblazer portrait and shows Aha at seven cost', () => {
     const { snapshot, visuals } = loadPageData()
     const view = createVisuals(snapshot, visuals, '/hsr/')
-    const lineup = { members: [{ formId: '15062', emblemIds: [35051007] }] }
-    const evaluated = evaluateLineup(snapshot, request(), lineup)
-    const member = view.member(lineup.members[0]!, evaluated.members[0]!)
-    expect(member.portraitUrl).toBe('/hsr/game-assets/character/1506.webp')
-    expect(member.cost).toBe(4)
-    expect(member.slots).toHaveLength(3)
-    expect(member.slots[0]!.url).toBe('/hsr/game-assets/emblem/1007.webp')
-    expect(member.slots.slice(1)).toEqual([undefined, undefined])
-    expect(assetUrl('https://example.test/image.webp', '/')).toBeUndefined()
-    expect(assetUrl('game-assets/character/../1.webp', '/')).toBeUndefined()
-  })
-
-  it('projects reviewed positions without guessing unknown fields or missing legacy metadata', () => {
-    const { snapshot, visuals } = loadPageData()
-    const view = createVisuals(snapshot, visuals)
-    const display = (id: string) =>
-      view.member(
-        { formId: id, emblemIds: [] },
-        { formId: id, innateTraits: [], emblemTraits: [], extraTraits: [], finalTraits: [] },
-      ).position
-    expect(display('8007')).toBe('front')
-    expect(display('8009')).toBe('back')
-    expect(display('1013')).toBe('both')
-    expect(display('1403')).toBe('both')
-    expect(display('11011:tie')).toBe(display('11011'))
-    expect(Object.values(visuals.positions).filter((p) => p === 'both')).toHaveLength(20)
-    for (const [ID, FrontBackType, position] of [
-      [8007, 'Front', 'front'],
-      [8009, 'Back', 'back'],
-      [1013, undefined, 'both'],
-    ] as const)
-      expect(projectPosition({ ID, FrontBackType })).toBe(position)
-    for (const entry of [
-      { ID: 99999 },
-      { ID: 8007, FrontBackType: 'Unknown' },
-      { ID: 1013, FrontBackType: 'Front' },
-      { ID: 1013, FrontBackType: null },
-    ])
-      expect(() => projectPosition(entry)).toThrow()
-    const legacy = createVisuals(snapshot, { ...visuals, positions: undefined })
-    const evaluated = {
-      formId: '1013',
-      innateTraits: [],
-      emblemTraits: [],
-      extraTraits: [],
-      finalTraits: [],
-    }
-    expect(legacy.member({ formId: '1013', emblemIds: [] }, evaluated).position).toBeUndefined()
-    expect(legacy.member({ formId: '8009', emblemIds: [] }, evaluated).position).toBe('back')
-    for (const positions of [
-      { ...visuals.positions, '8007': 'both' },
-      { ...visuals.positions, '1013': 'unknown' },
-      Object.fromEntries(Object.entries(visuals.positions).filter(([id]) => id !== '1013')),
-    ])
-      expect(() => assertVisualCatalog({ ...visuals, positions }, snapshot)).toThrow()
-  })
-
-  it('uses actual navigator and Bronya metadata and calculator-supplied extra traits', () => {
-    const { snapshot, visuals } = loadPageData()
     const lineup = {
       members: [
-        { formId: '1510', emblemIds: [], navigatorTarget: '1218' },
-        { formId: '1218', emblemIds: [35051001, 35052010, 35052012] },
+        { formId: '151132', emblemIds: [355100102] },
+        { formId: '800902', emblemIds: [] },
+        { formId: '131302', emblemIds: [] },
       ],
     }
-    const evaluated = evaluateLineup(
-      snapshot,
-      request([task(2007, 2), task(2010, 2), task(2012, 2)], { emblemBudget: 3 }),
-      lineup,
+    const evaluated = evaluateLineup(snapshot, request([], { slots: 3 }), lineup)
+    expect(evaluated.valid).toBe(true)
+    const [aha, trailblazer, sunday] = lineup.members.map((member, i) =>
+      view.member(member, evaluated.members[i]!),
     )
-    expect(evaluated.valid, evaluated.errors.join('; ')).toBe(true)
-    const member = createVisuals(snapshot, visuals).member(
-      lineup.members[0]!,
-      evaluated.members[0]!,
+    expect(aha).toMatchObject({ cost: 7, position: 'front', grantsTeamTraits: true })
+    expect(aha!.portraitUrl).toBe('/hsr/game-assets/character/1511.webp')
+    expect(aha!.slots).toHaveLength(3)
+    expect(aha!.slots[0]?.url).toBe('/hsr/game-assets/emblem-s2/355100102.webp')
+    expect(trailblazer!.portraitUrl).toBe('/hsr/game-assets/character/8010.webp')
+    expect(createVisuals(snapshot, visuals).portrait('800902')).toBe(
+      '/game-assets/character/8010.webp',
     )
-    expect(member.target!.name).toBe('椒丘')
-    expect(member.extra.map((t) => t.id)).toEqual([2007, 2008])
-    expect(member.targetCost).toBe(visuals.costs['1218'])
-    expect(member.finalTraits.map((t) => t.id)).toEqual(
-      [...new Set(evaluated.members[0]!.finalTraits)].sort((a, b) => a - b),
+    expect(() =>
+      assertVisualCatalog(
+        {
+          ...visuals,
+          portraits: { ...visuals.portraits, 8009: 'game-assets/character/8008.webp' },
+        },
+        snapshot,
+      ),
+    ).toThrow('Missing or invalid role visual: 800902')
+    expect(sunday!.ahaGranted.map(({ id }) => id)).toEqual([200702])
+    expect(sunday!.finalTraits.filter(({ id }) => id === 100302)).toHaveLength(1)
+  })
+
+  it('uses reviewed roles for dual position and rejects unknown or contradictory data', () => {
+    const { snapshot, visuals } = loadPageData()
+    expect(visuals.positions['800902']).toBe('both')
+    expect(visuals.positions['121302']).toBe('front')
+    expect(Object.values(visuals.positions).filter((position) => position === 'both')).toHaveLength(
+      26,
     )
-    const duplicated = createVisuals(snapshot, visuals).member(lineup.members[0]!, {
-      ...evaluated.members[0]!,
-      finalTraits: [...evaluated.members[0]!.finalTraits, 2008],
-    })
-    expect(duplicated.finalTraits).toEqual(member.finalTraits)
-    expect(evaluated.tasks.map((t) => [t.actualCount, t.completed])).toEqual([
-      [2, true],
-      [1, false],
-      [1, false],
+    expect(projectPosition({ ID: 800902 })).toBe('both')
+    expect(projectPosition({ ID: 121302, FrontBackType: 'Front' })).toBe('front')
+    expect(projectPosition({ ID: 604202, FrontBackType: 'Back' })).toBe('back')
+    for (const entry of [
+      { ID: 99999 },
+      { ID: 121302, FrontBackType: 'Unknown' },
+      { ID: 800902, FrontBackType: 'Front' },
     ])
-    for (const traitId of [2010, 2012])
-      expect(evaluated.traits.find((t) => t.traitId === traitId)!.contributors).toEqual(['1218'])
-    const target = createVisuals(snapshot, visuals).member(
-      lineup.members[1]!,
-      evaluated.members[1]!,
-    )
-    expect(target.slots.map((slot) => slot!.traitId)).toEqual([1001, 2010, 2012])
+      expect(() => projectPosition(entry)).toThrow()
+    expect(() => assertVisualCatalog({ ...visuals, positions: undefined }, snapshot)).toThrow()
   })
 
   it('keeps the vendored theme opt-in and every theme selector inside its explicit boundary', () => {

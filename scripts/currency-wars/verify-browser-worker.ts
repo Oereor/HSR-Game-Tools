@@ -1,3 +1,4 @@
+import { loadTasks } from './task-data'
 import { readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { Worker } from 'node:worker_threads'
@@ -41,14 +42,14 @@ async function main() {
   )
   if (!entryName) throw new Error('Built solver Worker missing')
   const snapshot = await loadSnapshot()
+  const probeTask = (await loadTasks(snapshot)).find((task) => task.traitId === 101102)!
   for (const objective of ['min-roles', 'min-emblems'] as const) {
     const request: OptimizationRequest = {
       objective,
       slots: 13,
-      emblemBudget: 12,
-      includeExperts: false,
+      emblemBudget: 39,
       timeLimitSeconds: 5,
-      tasks: [{ id: 'browser-probe-xianzhou', traitId: 1007, requiredCount: 7 }],
+      tasks: [probeTask],
     }
     const worker = new Worker(probeCode, {
       eval: true,

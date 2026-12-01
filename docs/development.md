@@ -36,7 +36,7 @@ Vercel 继续使用已有项目和 Git Integration，Framework Preset 为 Vite�
 Agent 不自行切换到 develop，不擅自 Commit、Push 或执行任何部署；具体权限见 AGENTS.md。
 
 [CI Workflow](../.github/workflows/ci.yml) 在 develop Push 及目标为 develop/main 的 PR 上自动运行一个固定名称为 **Validation** 的 Job。
-使用 Node 24.x、npm Cache 和 `npm ci`，依次执行 type-check、test、lint、validate:i18n、validate:planner-presets、build；安装前确认 Node 满足项目版本范围。
+使用 Node 24.x、npm Cache 和 `npm ci`，依次执行 type-check、test、lint、validate:i18n、validate:planner-presets、四项货币战争离线校验、build；安装前确认 Node 满足项目版本范围。
 Workflow 只有 contents 读取权限，普通 PR 不访问部署凭证，不运行上游数据更新、Benchmark、浏览器测试或部署。
 format:check、游戏数据和模板校验继续用于本地维护及发布前检查，不自动加入每次 Push 的 CI。
 
@@ -137,7 +137,7 @@ workflow_dispatch 文件必须先存在于默认分支，首次 Bootstrap 合并
 
 ## 上游仓库与网络
 
-货币战争网页入口为 `/currency-wars`，CLI 使用 `npm run currency-wars`。离线算法快照检查用 `npm run validate:currency-wars`，展示数据检查用 `npm run validate:currency-wars-visuals`，合成目录与材料图片检查用 `npm run validate:currency-wars-crafts`；显式提取和 Worker/WASM 构建探针见[货币战争指南](currency-wars.md)。这些命令不接入 dev、test 或 build 的数据生成钩子，普通测试不启动浏览器。
+货币战争网页入口为 `/currency-wars`，CLI 使用 `npm run currency-wars`。离线算法快照检查用 `npm run validate:currency-wars`，展示数据检查用 `npm run validate:currency-wars-visuals`，合成目录与材料图片检查用 `npm run validate:currency-wars-crafts`，正式任务检查用 `npm run validate:currency-wars-tasks`。显式提取和 Worker/WASM 构建探针见[货币战争指南](currency-wars.md)。这些命令不接入 dev、test 或 build 的数据生成钩子，普通测试不启动浏览器。
 
 正常安装、开发、测试和构建不读取相邻的 HSR-Database、TurnBasedGameData 或 StarRailRes，也不触发下载、生成或旧站构建钩子。
 排轴数据显式更新需要与 Source Lock 匹配的 StarRailRes；Warp Catalog 显式更新需要其独立 Source Lock 匹配的 TurnBasedGameData。Warp 展示更新使用独立 Source Lock 固定的 StarRailRes Git 对象；其他 Warp 命令仅消费仓库内文件，维护步骤见[Warp 数据基础设施](game-data.md#warp-数据基础设施)。HSR-Database 继续只用于只读调查与来源追溯。
@@ -180,8 +180,8 @@ npm test -- tests/unit/action-planner/planner-document-file.test.ts tests/unit/a
 全仓稳定化或发布前集中验收时，逐项记录命令的退出状态、失败原因与未验证范围：
 
 1. `type-check`、`test`、`lint`、`format:check`、`validate:i18n`。
-2. `validate:game-data`、`validate:planner-templates`、`validate:warp-data`、`validate:warp-visuals`、`validate:currency-wars`、`validate:currency-wars-visuals`、`validate:currency-wars-crafts`。
-3. `build` 后运行 `verify:currency-wars-browser`；检查子路径时另构建到 `.cache/currency-wars-subpath`，使用 `--base /hsr/`，探针传入相同目录及 Base，完整命令见[货币战争指南](currency-wars.md#worker-与-wasm)。
+2. `validate:game-data`、`validate:planner-templates`、`validate:warp-data`、`validate:warp-visuals`、`validate:currency-wars`、`validate:currency-wars-visuals`、`validate:currency-wars-crafts`、`validate:currency-wars-tasks`。
+3. `build` 后运行 `verify:currency-wars-browser`；检查子路径时另构建到 `.cache/currency-wars-subpath`，使用 `--base /hsr/`，探针传入相同目录及 Base，完整命令见[货币战争指南](currency-wars.md#验收与性能)。
 4. 检查实际修改文件的格式、文档链接／锚点、`git diff --check` 和 Git 状态。
 
 上述名称均为现有 npm scripts；不把更新器或数据生成命令作为校验前置步骤。Warp 配置的 `incomplete` 与正式空模板目录是明确保留的状态，不通过补造内容使报告变绿。人工 JSONC 的纯格式调整也会改变 Manifest 输入哈希，必须确认解析内容不变并同步相应来源元数据，不重建无变化的业务快照。保留原有 CI 范围，此清单用于集中维护验收。

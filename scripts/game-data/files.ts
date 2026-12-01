@@ -78,6 +78,8 @@ export async function validateGameFiles(root: string, lock?: SourceLock, overlay
       (f) =>
         !f.startsWith('public/game-assets/emblem/') &&
         !f.startsWith('public/game-assets/currency-war-traits/') &&
+        !f.startsWith('public/game-assets/emblem-s2/') &&
+        !f.startsWith('public/game-assets/currency-war-traits-s2/') &&
         !f.startsWith('public/game-assets/currency-war-equipments/') &&
         !f.startsWith('public/game-assets/warp/'),
     )

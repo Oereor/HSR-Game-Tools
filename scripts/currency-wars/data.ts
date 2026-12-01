@@ -1,209 +1,206 @@
-import { createHash } from 'node:crypto'
-import { execFileSync } from 'node:child_process'
-import { readFile, realpath, mkdir, writeFile } from 'node:fs/promises'
+import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import type { RoleForm, Snapshot, TraitType } from '../../src/tools/currency-wars/types'
-import { assertSnapshot, record } from '../../src/tools/currency-wars/validation'
+import { pathToFileURL } from 'node:url'
+import type { Snapshot, TraitType } from '../../src/tools/currency-wars/types'
+import { assertSnapshot, positiveInteger } from '../../src/tools/currency-wars/validation'
 import lock from './source-lock.json'
+import {
+  CHINESE_TEXT_MAP,
+  chineseName,
+  dataDirectory,
+  excel,
+  indexRows,
+  readLockedInputs,
+  requireSameIds,
+  rows,
+  seasonIndex,
+  serialize,
+  sha256,
+  sourceLock,
+  validProvenance,
+  type SourceInput,
+} from './source'
 
-export const projectRoot = fileURLToPath(new URL('../../', import.meta.url))
-export const dataDirectory = path.join(projectRoot, 'data/currency-wars')
+export { dataDirectory, parseSource, projectRoot } from './source'
+
+const roleIndexTable = 'GridFightRoleConfig_Index_SeasonID'
+const traitIndexTable = 'GridFightTraitBaseConfig_Index_SeasonID'
+export const objectiveIndexTable = 'GridFightSeasonTrait_Index_SeasonID'
 const sourceFiles = [
   'GridFightRoleBasicInfo',
+  roleIndexTable,
   'GridFightTraitBasicInfo',
-  'GridFightEquipment',
+  traitIndexTable,
+  objectiveIndexTable,
   'GridFightTraitLayer',
-  'GridFightRoleSwitchConfig',
-  'GridFightTraitEffect',
+  'GridFightSeasonItem',
+  'GridFightEquipment',
   'GridFightItems',
   'AvatarConfig',
   'AvatarConfigLD',
 ]
-  .map((name) => 'ExcelOutput/' + name + '.json')
-  .concat('TextMap/TextMapCHS.json')
-const digest = (bytes: string | Buffer) => createHash('sha256').update(bytes).digest('hex')
-const serialize = (value: unknown) => JSON.stringify(value, null, 2) + '\n'
+  .map(excel)
+  .concat(CHINESE_TEXT_MAP)
 
-export function parseSource(text: string): unknown {
-  return JSON.parse(text, (key: string, value: unknown, context?: { source: string }) => {
-    if (key !== 'Hash') return value
-    if (!context || !/^(0|[1-9][0-9]*)$/.test(context.source))
-      throw new Error('Hash requires an exact integer lexeme and Node 24')
-    return context.source
-  }) as unknown
-}
-
-interface NameReference {
-  Hash: string
-}
-interface RawRole {
-  ID: number
-  AvatarID: number
-  TraitList: number[]
-  IsInPool?: boolean
-  IsExpert?: number
-  SeasonID: number
-  FrontBackType?: 'Front' | 'Back'
-}
-interface RawTrait {
-  ID: number
-  TraitType?: string
-  TraitName: NameReference
-  SeasonID: number
-  ActivationType: string
-}
-interface RawEquipment {
-  ID: number
-  EquipCategory: string
-  EquipFunc: string
-  EquipFuncParamList: number[]
-  DressRule: string
-  DressRuleParamList: number[]
-}
-interface RawSwitch {
-  RoleID: number
-  BaseRoleID: number
-  Condition: string
-  ParamList: number[]
-}
-
-export function projectSnapshot(input: Record<string, unknown>): Snapshot {
-  function rows<T>(name: string): T[] {
-    const value = input['ExcelOutput/' + name + '.json']
-    if (!Array.isArray(value)) throw new Error('Expected source array: ' + name)
-    return value as T[]
-  }
-  const rawTextMap = input['TextMap/TextMapCHS.json']
-  if (!record(rawTextMap)) throw new Error('Missing Chinese TextMap')
-  const textMap = rawTextMap
-  function name(ref: NameReference | undefined) {
-    const raw = ref && textMap[ref.Hash]
-    if (typeof raw !== 'string' || !raw.trim())
-      throw new Error('Missing official name: ' + ref?.Hash)
-    const clean = raw.replace(/<\/?unbreak>/g, '').trim()
+function projectSeason(input: SourceInput) {
+  const named = (ref: unknown) => {
+    const clean = chineseName(input, ref)
+      .replace(/<\/?unbreak>/g, '')
+      .trim()
     if (clean === '{NICKNAME}') return '开拓者'
     if (/[<>{}]/.test(clean)) throw new Error('Unsupported name markup: ' + clean)
     return clean
   }
-  const avatars = new Map(
-    [
-      ...rows<{ AvatarID: number; AvatarName: NameReference }>('AvatarConfig'),
-      ...rows<{ AvatarID: number; AvatarName: NameReference }>('AvatarConfigLD'),
-    ].map((a) => [a.AvatarID, a.AvatarName]),
+  const rawRoles = indexRows(
+    rows(input, 'GridFightRoleBasicInfo').filter((role) => role.SeasonID === lock.seasonId),
+    'ID',
+    'GridFightRoleBasicInfo',
   )
-  const items = new Map(
-    rows<{ ID: number; ItemName: NameReference }>('GridFightItems').map((i) => [i.ID, i.ItemName]),
+  const rawTraits = indexRows(
+    rows(input, 'GridFightTraitBasicInfo').filter((trait) => trait.SeasonID === lock.seasonId),
+    'ID',
+    'GridFightTraitBasicInfo',
   )
-  const rawRoles = rows<RawRole>('GridFightRoleBasicInfo').filter(
-    (r) => r.SeasonID === lock.seasonId && r.IsInPool,
+  requireSameIds(rawRoles.keys(), seasonIndex(input, roleIndexTable, 'PHFMCACHFIJ').keys(), 'roles')
+  requireSameIds(
+    rawTraits.keys(),
+    seasonIndex(input, traitIndexTable, 'PHFMCACHFIJ').keys(),
+    'traits',
   )
-  const switches = rows<RawSwitch>('GridFightRoleSwitchConfig')
-  const parents = new Map(rawRoles.map((r) => [r.ID, r.ID]))
-  function find(id: number): number {
-    const parent = parents.get(id)
-    if (parent === undefined) throw new Error('Switch references missing role: ' + id)
-    return parent === id ? id : find(parent)
-  }
-  function union(a: number, b: number) {
-    const x = find(a),
-      y = find(b)
-    parents.set(Math.max(x, y), Math.min(x, y))
-  }
-  for (const a of rawRoles)
-    for (const b of rawRoles) if (a.AvatarID === b.AvatarID) union(a.ID, b.ID)
-  for (const s of switches) union(s.RoleID, s.BaseRoleID)
-  const thresholds = rows<{ TraitID: number; Layer: number }>('GridFightTraitLayer')
-  const traits = rows<RawTrait>('GridFightTraitBasicInfo')
-    .filter((t) => t.SeasonID === lock.seasonId)
-    .map((t) => {
-      let type: TraitType
-      if (t.TraitType === 'Class') type = 'class'
-      else if (t.TraitType === 'Unique') type = 'unique'
-      else if (t.TraitType === undefined && lock.campTraitIds.includes(t.ID)) type = 'camp'
-      else throw new Error('Unreviewed trait type: ' + t.ID + ' / ' + t.TraitType)
-      if (t.ActivationType !== 'GreaterEqualThan') throw new Error('Unsupported activation rule')
-      return {
-        id: t.ID,
-        name: name(t.TraitName),
-        type,
-        thresholds: [
-          ...new Set(thresholds.filter((l) => l.TraitID === t.ID).map((l) => l.Layer)),
-        ].sort((a, b) => a - b),
-      }
-    })
-    .sort((a, b) => a.id - b.id)
-  const roles: RoleForm[] = rawRoles.map((r) => ({
-    id: String(r.ID),
-    roleId: r.ID,
-    avatarId: r.AvatarID,
-    identityId: find(r.ID),
-    name: name(avatars.get(r.AvatarID)),
-    innateTraits: [...r.TraitList],
-    expert: r.IsExpert === 1,
-    ...(r.FrontBackType
-      ? { position: r.FrontBackType === 'Front' ? ('front' as const) : ('back' as const) }
-      : {}),
-    ...(r.TraitList.includes(3007) ? { mechanic: 'navigator' as const } : {}),
-  }))
-  for (const s of switches) {
-    const base = roles.find((r) => r.roleId === s.BaseRoleID)!
-    const alternate = roles.find((r) => r.roleId === s.RoleID)!
+
+  const layerRows = rows(input, 'GridFightTraitLayer')
+  const spotlightIds: number[] = []
+  const traits: Snapshot['traits'] = []
+  for (const [id, raw] of rawTraits) {
+    const activationType = raw.ActivationType
+    if (activationType !== 'GreaterEqualThan' && activationType !== 'Equal')
+      throw new Error('Unknown activation type: ' + id)
+    const thresholds = layerRows.filter((row) => row.TraitID === id).map((row) => row.Layer)
     if (
-      s.Condition === 'ByPlacedInBackRegion' &&
-      s.BaseRoleID === 8007 &&
-      s.RoleID === 8009 &&
-      s.ParamList.join() === '2012,2004'
-    ) {
-      if (base.position !== 'front' || alternate.position !== 'back')
-        throw new Error('Unexpected Trailblazer positions')
-      base.innateTraits = base.innateTraits.filter((id) => id !== 2012)
-      alternate.innateTraits = alternate.innateTraits.filter((id) => id !== 2004)
-    } else if (
-      s.Condition === 'ByMaxTrait' &&
-      s.BaseRoleID === 11011 &&
-      s.RoleID === 11012 &&
-      s.ParamList.join() === '2006,1005'
-    ) {
-      base.mechanic = alternate.mechanic = 'bronya'
-      base.bronyaSide = 1005
-      alternate.bronyaSide = 2006
-      roles.push({
-        ...base,
-        id: base.id + ':tie',
-        innateTraits: base.innateTraits.filter((id) => id !== 1005),
-        bronyaSide: 'tie',
-      })
-    } else throw new Error('Unreviewed switch rule: ' + s.RoleID)
-  }
-  const emblems = rows<RawEquipment>('GridFightEquipment')
-    .filter((e) => e.EquipCategory === 'Emblem')
-    .map((e) => {
-      if (
-        !['OriginEmblem', 'ClassEmblem'].includes(e.EquipFunc) ||
-        e.DressRule !== 'DressRuleUniqueAndExclusiveTrait' ||
-        e.EquipFuncParamList.length !== 1 ||
-        e.DressRuleParamList.length !== 1 ||
-        e.DressRuleParamList[0] !== e.EquipFuncParamList[0]
-      )
-        throw new Error('Unreviewed emblem rule: ' + e.ID)
-      return { id: e.ID, name: name(items.get(e.ID)), traitId: e.EquipFuncParamList[0]! }
+      !thresholds.length ||
+      !thresholds.every(positiveInteger) ||
+      new Set(thresholds).size !== thresholds.length
+    )
+      throw new Error('Invalid trait layers: ' + id)
+    let type: TraitType
+    if (raw.TraitType === 'Spotlight') {
+      spotlightIds.push(id)
+      continue
+    } else if (raw.TraitType === 'Class') type = 'class'
+    else if (raw.TraitType === 'Unique') type = 'unique'
+    else if (raw.TraitType === undefined && lock.campTraitIds.includes(id)) type = 'camp'
+    else throw new Error('Unreviewed trait type: ' + id + ' / ' + String(raw.TraitType))
+    traits.push({
+      id,
+      name: named(raw.TraitName),
+      type,
+      activationType,
+      thresholds: thresholds.sort((a, b) => a - b),
     })
-    .sort((a, b) => a.id - b.id)
-  const snapshot: Snapshot = {
-    schemaVersion: 1,
-    traits,
-    roles: roles.sort((a, b) => a.id.localeCompare(b.id, 'en')),
-    emblems,
-    rules: {
-      trainTraitId: 1001,
-      bronyaTraitIds: [1005, 2006],
-      bronyaTie: 'neither',
-      allowBronyaNavigatorTarget: false,
+  }
+  traits.sort((a, b) => a.id - b.id)
+  requireSameIds(
+    lock.campTraitIds,
+    traits.filter((t) => t.type === 'camp').map((t) => t.id),
+    'reviewed camps',
+  )
+  const objectiveTraits = traits.filter((trait) => trait.type !== 'unique')
+  requireSameIds(
+    objectiveTraits.map((trait) => trait.id),
+    seasonIndex(input, objectiveIndexTable, 'BNCKFPAGOMF').keys(),
+    'objective traits',
+  )
+
+  const avatars = new Map(
+    [...rows(input, 'AvatarConfig'), ...rows(input, 'AvatarConfigLD')].map((row) => [
+      row.AvatarID,
+      row.AvatarName,
+    ]),
+  )
+  const roles: Snapshot['roles'] = []
+  const avatarIds = new Set<number>()
+  for (const id of lock.excludedRoleIds)
+    if (!rawRoles.has(id)) throw new Error('Missing reviewed excluded role: ' + id)
+  for (const [roleId, role] of rawRoles) {
+    const { AvatarID: avatarId, TraitList: innateTraits } = role
+    if (
+      !positiveInteger(avatarId) ||
+      role.IsInPool !== true ||
+      role.IsExpert ||
+      !Array.isArray(innateTraits) ||
+      !innateTraits.every((id) => rawTraits.has(id))
+    )
+      throw new Error('Invalid seasonal employee: ' + roleId)
+    avatarIds.add(avatarId)
+    if (lock.excludedRoleIds.includes(roleId)) continue
+    roles.push({
+      id: String(roleId),
+      roleId,
+      avatarId,
+      identityId: avatarId,
+      name: named(avatars.get(avatarId)),
+      innateTraits: [...innateTraits],
+    })
+  }
+  roles.sort((a, b) => a.roleId - b.roleId)
+
+  const equipment = indexRows(rows(input, 'GridFightEquipment'), 'ID', 'GridFightEquipment')
+  const items = indexRows(rows(input, 'GridFightItems'), 'ID', 'GridFightItems')
+  const seasonItems = indexRows(
+    rows(input, 'GridFightSeasonItem').filter((row) => row.SeasonID === lock.seasonId),
+    'ItemID',
+    'GridFightSeasonItem',
+  )
+  const emblems: Snapshot['emblems'] = []
+  const objectiveIds = new Set(objectiveTraits.map((trait) => trait.id))
+  for (const [itemId, row] of seasonItems) {
+    if (!positiveInteger(row.ConfigID) || !items.has(itemId))
+      throw new Error('Invalid seasonal item: ' + itemId)
+    const item = items.get(itemId)!
+    const equip = equipment.get(row.ConfigID)
+    if (!equip && (!lock.nonEquipmentItemIds.includes(itemId) || row.ConfigID !== itemId))
+      throw new Error('Missing seasonal equipment configuration: ' + row.ConfigID)
+    if (equip?.EquipCategory !== 'Emblem') continue
+    const [traitId] = Array.isArray(equip.EquipFuncParamList) ? equip.EquipFuncParamList : []
+    const trait = objectiveTraits.find((candidate) => candidate.id === traitId)
+    if (
+      !objectiveIds.has(traitId) ||
+      equip.EquipFunc !== (trait?.type === 'camp' ? 'OriginEmblem' : 'ClassEmblem') ||
+      equip.DressRule !== 'DressRuleUniqueAndExclusiveTrait' ||
+      !Array.isArray(equip.EquipFuncParamList) ||
+      equip.EquipFuncParamList.length !== 1 ||
+      !Array.isArray(equip.DressRuleParamList) ||
+      equip.DressRuleParamList.length !== 1 ||
+      equip.DressRuleParamList[0] !== traitId
+    )
+      throw new Error('Unreviewed seasonal emblem rule: ' + row.ConfigID)
+    emblems.push({ id: row.ConfigID, name: named(item.ItemName), traitId })
+  }
+  emblems.sort((a, b) => a.id - b.id)
+  const snapshot: Snapshot = { schemaVersion: 2, traits, roles, emblems }
+  assertSnapshot(snapshot)
+  return {
+    snapshot,
+    counts: {
+      sourceRoleConfigs: rawRoles.size,
+      sourceAvatarIds: avatarIds.size,
+      ...snapshotCounts(snapshot),
+      spotlightTraits: spotlightIds.length,
     },
   }
-  assertSnapshot(snapshot)
-  return snapshot
+}
+
+function snapshotCounts(snapshot: Snapshot) {
+  return {
+    roles: snapshot.roles.length,
+    identities: new Set(snapshot.roles.map((role) => role.identityId)).size,
+    traits: snapshot.traits.length,
+    emblems: snapshot.emblems.length,
+  }
+}
+
+export function projectSnapshot(input: SourceInput): Snapshot {
+  return projectSeason(input).snapshot
 }
 
 export async function loadSnapshot(): Promise<Snapshot> {
@@ -211,84 +208,50 @@ export async function loadSnapshot(): Promise<Snapshot> {
   const manifest: unknown = JSON.parse(
     await readFile(path.join(dataDirectory, 'manifest.json'), 'utf8'),
   )
-  if (
-    !record(manifest) ||
-    manifest.commit !== lock.commit ||
-    manifest.repository !== lock.repository ||
-    manifest.transformVersion !== lock.transformVersion ||
-    manifest.gameVersion !== lock.gameVersion ||
-    manifest.seasonId !== lock.seasonId ||
-    manifest.snapshotSha256 !== digest(bytes)
-  )
+  if (!validProvenance(manifest, sourceFiles) || manifest.snapshotSha256 !== sha256(bytes))
     throw new Error('Currency-wars snapshot provenance/hash mismatch')
   const snapshot: unknown = JSON.parse(bytes.toString('utf8'))
   assertSnapshot(snapshot)
+  const counts = manifest.counts as Record<string, unknown> | undefined
+  if (
+    !counts ||
+    Object.entries(snapshotCounts(snapshot)).some(([key, count]) => counts[key] !== count)
+  )
+    throw new Error('Currency-wars snapshot counts mismatch')
   return snapshot
 }
 
 async function main() {
   const args = process.argv.slice(2)
-  if (args.length === 1 && args[0] === '--check') {
-    const snapshot = await loadSnapshot()
-    console.log(
-      `货币战争快照有效：${snapshot.roles.length} 个形态，${snapshot.traits.length} 种羁绊，${snapshot.emblems.length} 种星徽。`,
-    )
+  if (args.join() === '--check') {
+    console.log(snapshotCounts(await loadSnapshot()))
     return
   }
   if (args.length !== 2 || args[0] !== '--root')
     throw new Error('Usage: data.ts --root <local-source> | --check')
-  const sourceRoot = await realpath(path.resolve(args[1]!))
-  const git = (...params: string[]) =>
-    execFileSync('git', ['-C', sourceRoot, ...params], { encoding: 'utf8' }).trim()
-  if (
-    path.resolve(git('rev-parse', '--show-toplevel')).toLowerCase() !== sourceRoot.toLowerCase() ||
-    git('rev-parse', 'HEAD') !== lock.commit ||
-    git('status', '--porcelain')
-  )
-    throw new Error('Source must be a clean Git root at locked commit ' + lock.commit)
-  const input: Record<string, unknown> = {}
-  const inputSha256: Record<string, string> = {}
-  for (const file of sourceFiles) {
-    const bytes = await readFile(path.join(sourceRoot, file))
-    inputSha256[file] = digest(bytes)
-    input[file] = parseSource(bytes.toString('utf8'))
-  }
-  const snapshot = projectSnapshot(input)
+  const { input, inputSha256 } = await readLockedInputs(args[1]!, sourceFiles)
+  const { snapshot, counts } = projectSeason(input)
   const output = serialize(snapshot)
   const manifest = {
-    repository: lock.repository,
-    commit: lock.commit,
-    gameVersion: lock.gameVersion,
-    seasonId: lock.seasonId,
-    transformVersion: lock.transformVersion,
+    ...sourceLock,
     inputSha256,
-    snapshotSha256: digest(output),
-    counts: {
-      sourceRoleConfigs: snapshot.roles.filter((r) => r.bronyaSide !== 'tie').length,
-      normalizedForms: snapshot.roles.length,
-      identities: new Set(snapshot.roles.map((r) => r.identityId)).size,
-      nonExpertIdentities: new Set(snapshot.roles.filter((r) => !r.expert).map((r) => r.identityId))
-        .size,
-      traits: snapshot.traits.length,
-      emblems: snapshot.emblems.length,
-    },
+    snapshotSha256: sha256(output),
+    counts,
+    excludedRoleIds: lock.excludedRoleIds,
     ruleNotes: [
-      'Missing TraitType maps to camp only for the reviewed source-lock camp IDs.',
-      'Trailblazer front/back innate Class traits are exclusive; emblems may add the other Class.',
-      'Navigator copies all Class traits only; its selected target must have the train camp trait.',
-      'Bronya ties contribute to neither compared trait; equipment must be legal in either possible form.',
-      'Bronya cannot be a navigator target in V1.',
-      'Only trait headcounts are modeled, not combat effects, copied equipment or encounter/module modifiers.',
+      'Identities use AvatarID. Current-season RoleIDs are checked against the season index.',
+      'The four reviewed exclusions remove summoned Dan Heng, King Pom and the two cheaper Aha forms.',
+      'Spotlight is counted in source coverage. The normalized catalog contains camps, classes and unique traits.',
     ],
   }
   await mkdir(dataDirectory, { recursive: true })
   await writeFile(path.join(dataDirectory, 'snapshot.json'), output)
   await writeFile(path.join(dataDirectory, 'manifest.json'), serialize(manifest))
-  console.log(JSON.stringify(manifest.counts))
+  console.log(counts)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href)
   main().catch((error: unknown) => {
-    console.error(error instanceof Error ? error.message : error)
+    console.error(error instanceof Error ? error.message : String(error))
     process.exitCode = 2
   })

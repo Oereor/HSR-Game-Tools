@@ -24,9 +24,6 @@ const { t } = useI18n()
         <span class="currency-role-cost">{{
           t('currencyWars.visual.cost', { cost: member.cost })
         }}</span>
-        <span v-if="member.role.expert" class="currency-role-expert">{{
-          t('currencyWars.visual.expert')
-        }}</span>
       </Button>
       <div
         class="currency-emblem-row"
@@ -60,19 +57,10 @@ const { t } = useI18n()
       </div>
     </div>
     <h3 :title="member.role.name">{{ member.role.name }}</h3>
-    <p v-if="member.role.identityId === 8007">
-      {{ t(`currencyWars.visual.${member.role.position}`) }}
+    <p v-if="member.selectedClass">
+      {{ t('currencyWars.visual.selectedClass', { name: member.selectedClass.name }) }}
     </p>
-    <p v-else-if="member.role.mechanic === 'navigator'">
-      {{
-        member.target
-          ? t('currencyWars.visual.cardTarget', { name: member.target.name })
-          : t('currencyWars.visual.cardNoTarget')
-      }}
-    </p>
-    <p v-else-if="member.role.mechanic === 'bronya'">
-      {{ member.bronyaTrait?.name ?? t('currencyWars.visual.cardUnassigned') }}
-    </p>
+    <p v-else-if="member.grantsTeamTraits">{{ t('currencyWars.visual.ahaGrantsTeam') }}</p>
   </li>
 </template>
 
@@ -115,16 +103,6 @@ const { t } = useI18n()
   background: var(--p-surface-950);
   color: var(--p-surface-50);
   font-size: 11px;
-}
-.currency-role-expert {
-  position: absolute;
-  right: 3px;
-  bottom: 3px;
-  padding: 1px 4px;
-  border-radius: 3px;
-  font-size: 10px;
-  background: var(--p-surface-950);
-  color: var(--p-surface-50);
 }
 .currency-emblem-slot:focus-visible {
   outline: 2px solid var(--p-primary-color);

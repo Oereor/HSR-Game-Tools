@@ -1,18 +1,20 @@
 {
   "repository": "https://github.com/DimbreathBot/TurnBasedGameData",
-  "commit": "312b4597691e0a29cf9828a15b592757dba86949",
-  "gameVersion": "4.6.0",
-  "seasonId": 1,
+  "commit": "25cf028e97b54a640c674bd8ce0c8a4d65805c8d",
+  "gameVersion": "4.7.0",
+  "seasonId": 2,
+  "sourceTransformVersion": 2,
+  "sourceLockSha256": "f1c231dcf33f604665e69d58d669c6d708f259c8598a534db0a39f4f16c2ca0b",
   "transformVersion": 1,
   "inputSha256": {
-    "ExcelOutput/GridFightCraftConfig.json": "f84405c8ff644fc5b2efced69615b841dcace4bc2afc644eeabcf9ae46aa7b80",
-    "ExcelOutput/GridFightSeasonCraft.json": "1958a4a80c82ea93f00a2ecc447e30cd5886e61e3c23df9bf37b8ef7cac33851",
-    "ExcelOutput/GridFightEquipment.json": "e27434f36c82153bce2e2462791be8b7bbe4e6253e05b2ceb4566530aaf62904",
-    "ExcelOutput/GridFightItems.json": "981facfa235f879fbf29dd9a7511e3906c708e447b6f2d4cb0834b42e02bee4c",
-    "TextMap/TextMapCHS.json": "a9028313c772e684c91359b467b398a1ded2079de67a191dff80d9adf43dfca4"
+    "ExcelOutput/GridFightCraftConfig.json": "de6f97f30b3316c77d5041c6f54d230f1c58c0527c331c68cb140df6fe25c19e",
+    "ExcelOutput/GridFightSeasonCraft.json": "f22502048fb96a1de5aa15e67725e47a177632fe35de8f9a482ea28f2c724cec",
+    "ExcelOutput/GridFightEquipment.json": "7190f593adc41f859ebc56e0fc050ab541f7abdb02246e391be312d92789d356",
+    "ExcelOutput/GridFightItems.json": "aa3ba4c454b0fdb3a5f83a420e1cd6bdc62d2cf438aa0f7cde54146d8b75ebbc",
+    "TextMap/TextMapCHS.json": "d35c053373302d4afb0ad942710ffdf2758c84aa9f64992b5ba789c30ae3307a"
   },
-  "snapshotSha256": "35c713b3ac2cc65da06541a5668fdd8b4b322087bebd20993cea975437b36886",
-  "craftsSha256": "a5a5e3ed4adee87606e022ed5dcf9fcd36b03ae2bc088c3457149c6916b6c1fb",
+  "snapshotSha256": "15dc6a54edd68af2188493728d2e3002bbea62dafa3382fd5c5fe9a9904401dc",
+  "craftsSha256": "d4cc9e644ba7878d5b09f8de78d19c5dee1d83e897cea16679c94c0bbae83823",
   "assetSha256": {
     "game-assets/currency-war-equipments/350201.webp": "ce540cdd2df06c5a344e123b3714b49f1f6a185ac0dfa20576f117aacd42aaa5",
     "game-assets/currency-war-equipments/350202.webp": "cc6eb251832ff91758a6b0812402d4a8c6406cc7c0f1aaad8215a2842f3bae1a",
@@ -27,7 +29,7 @@
     "game-assets/currency-war-equipments/352101.webp": "58e09e35eed237945cb3275e71945f8f911063f17266092a46347eebc5f2a1a1"
   },
   "coverage": {
-    "emblems": 22,
+    "emblems": 21,
     "craftableEmblems": 17,
     "recipes": 18,
     "sourceCrafts": 18,

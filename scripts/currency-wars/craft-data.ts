@@ -1,16 +1,16 @@
 import { createHash } from 'node:crypto'
-import { execFileSync } from 'node:child_process'
-import { mkdir, readFile, readdir, realpath, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import lock from './source-lock.json'
-import { dataDirectory, loadSnapshot, parseSource, projectRoot } from './data'
+import { dataDirectory, loadSnapshot, projectRoot } from './data'
 import { positiveInteger, record } from '../../src/tools/currency-wars/validation'
 import {
   assertCraftCatalog,
   type CurrencyWarsCraftCatalog,
   type EmblemRecipe,
 } from '../../src/tools/currency-wars/ui/crafting'
+import { readLockedInputs, sourceLock, validProvenance } from './source'
 import type { Snapshot } from '../../src/tools/currency-wars/types'
 
 const inputs = [
@@ -143,21 +143,10 @@ export async function checkCraftData() {
     await readFile(path.join(dataDirectory, 'crafts-manifest.json'), 'utf8'),
   )
   if (
-    !record(manifest) ||
-    manifest.repository !== lock.repository ||
-    manifest.commit !== lock.commit ||
-    manifest.gameVersion !== lock.gameVersion ||
-    manifest.seasonId !== lock.seasonId ||
+    !validProvenance(manifest, inputs) ||
     manifest.transformVersion !== 1 ||
     manifest.craftsSha256 !== hash(bytes) ||
     manifest.snapshotSha256 !== hash(await readFile(path.join(dataDirectory, 'snapshot.json'))) ||
-    !record(manifest.inputSha256) ||
-    Object.keys(manifest.inputSha256).length !== inputs.length ||
-    !inputs.every(
-      (file) =>
-        typeof (manifest.inputSha256 as Record<string, unknown>)[file] === 'string' &&
-        /^[a-f0-9]{64}$/.test((manifest.inputSha256 as Record<string, string>)[file]),
-    ) ||
     !record(manifest.assetSha256)
   )
     throw new Error('Currency-wars craft provenance/hash mismatch')
@@ -182,23 +171,8 @@ async function main() {
   }
   if (args.length !== 2 || args[0] !== '--root')
     throw new Error('Usage: craft-data.ts --root <local-source> | --check')
-  const source = await realpath(path.resolve(args[1]!))
-  const git = (...args: string[]) =>
-    execFileSync('git', ['-C', source, ...args], { encoding: 'utf8' }).trim()
-  if (
-    path.resolve(git('rev-parse', '--show-toplevel')).toLowerCase() !== source.toLowerCase() ||
-    git('rev-parse', 'HEAD') !== lock.commit ||
-    git('status', '--porcelain')
-  )
-    throw new Error('Craft source must be a clean Git root at locked commit')
   const snapshot = await loadSnapshot()
-  const input: Record<string, unknown> = {}
-  const inputSha256: Record<string, string> = {}
-  for (const file of inputs) {
-    const bytes = await readFile(path.join(source, file))
-    inputSha256[file] = hash(bytes)
-    input[file] = parseSource(bytes.toString('utf8'))
-  }
+  const { input, inputSha256 } = await readLockedInputs(args[1]!, inputs)
   const icons = new Set(
     await readdir(path.join(projectRoot, 'public/game-assets/currency-war-equipments')).catch(
       (error: NodeJS.ErrnoException) => {
@@ -216,10 +190,7 @@ async function main() {
         await readFile(path.join(projectRoot, 'public', material.icon)),
       )
   const manifest = {
-    repository: lock.repository,
-    commit: lock.commit,
-    gameVersion: lock.gameVersion,
-    seasonId: lock.seasonId,
+    ...sourceLock,
     transformVersion: 1,
     inputSha256,
     snapshotSha256: hash(await readFile(path.join(dataDirectory, 'snapshot.json'))),

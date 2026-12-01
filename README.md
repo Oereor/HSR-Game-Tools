@@ -23,7 +23,7 @@
 
 ### 货币战争羁绊优化器 / Currency Wars Optimizer
 
-网页入口为 `/currency-wars`，也可使用控制台 `npm run currency-wars`。使用真实游戏快照和 HiGHS 整数规划，优先最大化羁绊任务完成数，其次减少星徽消耗。网页通过 Worker 求解，展示角色头像、费用和星徽分配；正式任务列表已录入 25 项。规则与限制见[使用指南](docs/currency-wars.md)。
+网页入口为 `/currency-wars`，也可使用控制台 `npm run currency-wars`。使用第二赛季游戏快照和 HiGHS 整数规划，优先最大化 23 项正式链路任务中所选任务的可达数，再按设置减少上场人数或星徽消耗。网页通过 Worker 求解，展示角色头像、费用和星徽分配。规则与限制见[使用指南](docs/currency-wars.md)。
 
 ### 黄金替罪羊求解器 / Golden Scapegoat Solver
 

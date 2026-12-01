@@ -2,13 +2,13 @@ import { computed, reactive, ref, shallowRef } from 'vue'
 import type { OptimizationRequest, OptimizationResult, Snapshot, Task } from '../types'
 import { evaluateLineup } from '../evaluate'
 import type { WorkerFactory, WorkerFailure, WorkerPort } from '../browser/protocol'
+import { DEFAULT_SLOTS, MAX_EMBLEM_BUDGET, MIN_EMBLEM_BUDGET, WEB_TIME_LIMIT } from '../rules'
 import { validateRequest } from '../validation'
 
 export interface SolverForm {
   objective: OptimizationRequest['objective']
   slots: number
   emblemBudget: number
-  includeExperts: boolean
   taskIds: string[]
 }
 export type FormField = 'slots' | 'emblemBudget' | 'taskIds' | 'objective'
@@ -20,8 +20,13 @@ export interface SolvedAttempt {
 export function formErrors(form: SolverForm, tasks: Task[]): FormField[] {
   const errors: FormField[] = []
   if (!['min-roles', 'min-emblems'].includes(form.objective)) errors.push('objective')
-  if (!Number.isSafeInteger(form.slots) || form.slots < 1 || form.slots > 13) errors.push('slots')
-  if (!Number.isSafeInteger(form.emblemBudget) || form.emblemBudget < 12 || form.emblemBudget > 39)
+  if (!Number.isSafeInteger(form.slots) || form.slots < 1 || form.slots > DEFAULT_SLOTS)
+    errors.push('slots')
+  if (
+    !Number.isSafeInteger(form.emblemBudget) ||
+    form.emblemBudget < MIN_EMBLEM_BUDGET ||
+    form.emblemBudget > MAX_EMBLEM_BUDGET
+  )
     errors.push('emblemBudget')
   if (
     !form.taskIds.length ||
@@ -37,9 +42,8 @@ export function requestFingerprint(request: OptimizationRequest) {
     request.slots,
     request.emblemBudget,
     request.timeLimitSeconds,
-    request.includeExperts,
     request.tasks
-      .map((t) => [t.id, t.traitId, t.requiredCount])
+      .map((t) => [t.id, t.traitId, t.requiredCount, t.requiredMemberStars])
       .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
   ])
 }
@@ -70,9 +74,8 @@ export function createCurrencyWarsSession(
 ) {
   const form = reactive<SolverForm>({
     objective: 'min-roles',
-    slots: 13,
-    emblemBudget: 18,
-    includeExperts: false,
+    slots: DEFAULT_SLOTS,
+    emblemBudget: MAX_EMBLEM_BUDGET,
     taskIds: [],
   })
   const busy = ref(false)
@@ -91,8 +94,7 @@ export function createCurrencyWarsSession(
     objective: form.objective,
     slots: form.slots,
     emblemBudget: form.emblemBudget,
-    timeLimitSeconds: 60,
-    includeExperts: form.includeExperts,
+    timeLimitSeconds: WEB_TIME_LIMIT,
     tasks: tasks.filter((t) => form.taskIds.includes(t.id)).map((t) => ({ ...t })),
   })
   const stale = computed(

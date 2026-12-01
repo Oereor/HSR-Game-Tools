@@ -6,13 +6,13 @@
 
 各工具从自己的数据目录读取 Schema、仓库内快照和 Adapter：[Action Planner 数据](../src/tools/action-planner/data/)与 [Warp 数据](../src/tools/warp-simulator/data/)独立维护。原始上游解析只属于显式更新器，运行时与纯模拟引擎不读取原始游戏 JSON。
 
-[货币战争控制台原型](currency-wars.md#数据快照与显式提取)另用根目录 `data/currency-wars/` 的本地快照；仅显式提取器读取锁定的 TurnBasedGameData。该工具不复用或改写排轴、Warp 的更新流程。
+[货币战争优化器](currency-wars.md#数据与资源维护)使用根目录 `data/currency-wars/` 的第二赛季本地快照。仅显式提取器读取锁定的 TurnBasedGameData。货币战争、排轴和 Warp 各自维护数据更新流程。
 
-其网页的费用与图片清单由独立 `visuals.json`／`visuals-manifest.json` 管理，不扩展算法快照。费用取锁定来源角色配置的 Rarity 并以商店一星购买价格核对，图片使用已存在的角色头像与用户准备的星徽文件；维护命令及哈希边界见[展示数据](currency-wars.md#独立展示数据)。普通运行不解析原始表、不下载或生成图片。
+网页的费用、站位与图片清单由独立的 `visuals.json`／`visuals-manifest.json` 管理。费用依据角色配置的 Rarity 和商店一星购买价格，满级阿哈采用经审核的七费规则。头像复用本地角色资源，羁绊和星徽使用第二赛季图片。维护命令及哈希说明见[货币战争数据与资源维护](currency-wars.md#数据与资源维护)。
 
-星徽配方与材料图另由 `crafts.json`／`crafts-manifest.json` 管理，沿用同一锁定来源与 Season 1，不参与求解。完整关联、显式提取及离线校验见[星徽合成目录与材料资源](currency-wars.md#星徽合成目录与材料资源)。
+星徽配方与材料图由 `crafts.json`／`crafts-manifest.json` 管理，沿用同一锁定来源与第二赛季，用于展示合成需求。
 
-排轴资源 validator 不将货币战争的 `game-assets/emblem/`、`game-assets/currency-war-traits/`、`game-assets/currency-war-equipments/` 或 Warp 的 `game-assets/warp/` 当作自己的额外资源；各工具负责校验自有命名空间，其他清单／哈希／尺寸检查保持严格。排轴显式更新器仍按原有整目录发布流程工作；执行前必须备份这四个目录，完成后恢复并分别运行 Warp、货币战争视觉及合成目录校验。该限制适用于后续每次显式排轴数据维护，不能仅凭排轴校验通过判断其他工具的资源完整。
+排轴资源 validator 不将货币战争的 `game-assets/emblem/`、`game-assets/currency-war-traits/`、`game-assets/emblem-s2/`、`game-assets/currency-war-traits-s2/`、`game-assets/currency-war-equipments/` 或 Warp 的 `game-assets/warp/` 当作自己的额外资源；各工具负责校验自有命名空间，其他清单／哈希／尺寸检查保持严格。排轴显式更新器仍按原有整目录发布流程工作；执行前必须备份上述六个目录，完成后恢复并分别运行 Warp、货币战争视觉及合成目录校验。该限制适用于后续每次显式排轴数据维护，不能仅凭排轴校验通过判断其他工具的资源完整。
 
 当前来源分工：
 

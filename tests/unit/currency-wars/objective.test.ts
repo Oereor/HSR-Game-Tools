@@ -5,8 +5,8 @@ import { solveCurrencyWars, highsSolver, type Solver } from '../../../src/tools/
 import { validateRequest } from '../../../src/tools/currency-wars/validation'
 import { emblem, request, role, task, toy } from './helpers'
 
-const snapshot = toy([role(1, [2007]), role(2, [2008]), role(3, [2008])], [2008])
-const tasks = [task(2007, 1), task(2008, 2)]
+const snapshot = toy([role(1, [200702]), role(2, [200802]), role(3, [200802])], [200802])
+const tasks = [task(200702, 1), task(200802, 2)]
 
 describe('single-lineup lexicographic objectives', () => {
   it.each(['min-roles', 'min-emblems'] as const)(
@@ -32,10 +32,10 @@ describe('single-lineup lexicographic objectives', () => {
 
   it('assigns no emblem penalty in min-roles and no role penalty in min-emblems', () => {
     const lineup = { members: [{ formId: '1', emblemIds: [] as number[] }] }
-    const extraEmblem = { members: [{ formId: '1', emblemIds: [emblem(2008)] }] }
+    const extraEmblem = { members: [{ formId: '1', emblemIds: [emblem(200802)] }] }
     const extraRole = { members: [...lineup.members, { formId: '2', emblemIds: [] }] }
     for (const objective of ['min-roles', 'min-emblems'] as const) {
-      const input = request([task(2007, 1)], { slots: 3, objective })
+      const input = request([task(200702, 1)], { slots: 3, objective })
       const other = objective === 'min-roles' ? extraEmblem : extraRole
       const base = evaluateLineup(snapshot, input, lineup)
       const tied = evaluateLineup(snapshot, input, other)
@@ -60,8 +60,8 @@ describe('single-lineup lexicographic objectives', () => {
     'does not fill slots or the budget unnecessarily (%s)',
     async (objective) => {
       const result = await solveCurrencyWars(
-        toy([role(1, [2007])]),
-        request([task(2007, 1)], { slots: 3, emblemBudget: 12, objective }),
+        toy([role(1, [200702])]),
+        request([task(200702, 1)], { slots: 3, emblemBudget: 12, objective }),
       )
       expect(result.lineup!.members).toHaveLength(1)
       expect(result.evaluation!.emblemCount).toBe(0)
@@ -114,7 +114,7 @@ describe('single-lineup lexicographic objectives', () => {
       calls++
       throw new Error('must not run')
     }
-    const result = await solveCurrencyWars(snapshot, request([task(2007, 1)]), solver, () =>
+    const result = await solveCurrencyWars(snapshot, request([task(200702, 1)]), solver, () =>
       ticks.shift()!,
     )
     expect(result.status).toBe('no-result')
