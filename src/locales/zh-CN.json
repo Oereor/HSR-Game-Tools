@@ -1,7 +1,7 @@
 {
   "site": {
     "name": "HSR-Game-Tools",
-    "description": "《崩坏：星穹铁道》非官方工具集合，提供行动序列、跃迁模拟与货币战争羁绊优化。",
+    "description": "《崩坏：星穹铁道》非官方工具集合，提供行动序列、跃迁模拟与货币战争羁绊优化等实用功能。",
     "language": "语言",
     "languageChinese": "简体中文",
     "languageEnglish": "English",
@@ -14,26 +14,26 @@
     "tools": {
       "actionOrder": {
         "title": "行动序列模拟器",
-        "description": "配置速度和行动效果，模拟战斗中的行动顺序。"
+        "description": "不想/不会拉表排轴？试试这个可视化的排轴工具！"
       },
       "warp": {
         "title": "抽卡模拟器",
-        "description": "选择卡池和星缘角色，体验跃迁并查看抽取记录。"
+        "description": "手痒了？用这个工具抽几发！"
       },
       "goldenScapegoat": {
         "title": "黄金替罪羊求解器",
-        "description": "绘制关卡，搜索最少操作序列，并逐步回放金羊、黑羊和机关。"
+        "description": "被黄金替罪羊整红温了？来这里，画出地图，一键抄作业！"
       },
       "relic": {
         "title": "遗器模拟器",
-        "description": "模拟遗器生成与强化，探索词条组合。"
+        "description": "还没做，别点了。"
       },
       "currencyWars": {
         "title": "货币战争羁绊优化器",
-        "description": "选择目标羁绊任务，自动计算角色阵容与星徽分配，尽可能一次完成更多任务。"
+        "description": "D出三星翡翠了，想多刷点羁绊任务？试试这个，收益最大化！"
       }
     },
-    "disclaimer": "{site} · 非官方项目，与《崩坏：星穹铁道》及其相关方无关。"
+    "disclaimer": "{site} · 这不是官方的游戏工具（到底谁会看不出来这一点啊）。"
   },
   "planner": {
     "title": "行动序列模拟器",
@@ -658,7 +658,7 @@
   },
   "currencyWars": {
     "title": "货币战争羁绊优化器",
-    "description": "选择目标羁绊任务，计算 S2 阵容与星徽分配，让尽可能多的任务在当前阵容下可达。",
+    "description": "D出三星翡翠了，想多刷点羁绊任务？试试这个！",
     "none": "无",
     "start": "开始求解",
     "cancel": "取消求解",
@@ -666,7 +666,7 @@
     "cancelled": "本次求解已取消。",
     "form": {
       "title": "求解配置",
-      "slots": "上场槽位",
+      "slots": "人口上限",
       "budget": "星徽预算",
       "tasks": "目标任务",
       "selection": "已选 {selected} / {total}",
@@ -688,8 +688,8 @@
       "objective": "请选择有效的优化目标。"
     },
     "status": {
-      "optimal": "已证明最优（本版模型）",
-      "feasible": "可行，尚未证明最优",
+      "optimal": "已证明是最优解",
+      "feasible": "可行，尚未证明是最优解",
       "no-result": "时限内未找到可行结果",
       "infeasible": "求解器报告不可行",
       "error": "求解或验证错误",
@@ -704,23 +704,23 @@
     },
     "result": {
       "title": "求解结果",
-      "stale": "配置已更改：下方方案对应上次求解条件，点击“开始求解”后才会更新。",
+      "stale": "配置已更改。下方方案对应上次求解条件，点击「开始求解」后才会更新。",
       "historical": "下方保留上次有效方案，不代表本次求解结果。",
       "lineup": "推荐阵容",
       "contributors": "提供者：{names}",
       "taskCounts": "要求 {required} 人 · 实际 {actual} 人",
-      "completed": "可达",
-      "incomplete": "未达目标",
-      "initial": "配置条件并选择任务后，点击“开始求解”查看角色与星徽方案。",
+      "completed": "已达成目标",
+      "incomplete": "未达成目标",
+      "initial": "配置条件并选择任务后，点击「开始求解」查看角色与星徽方案。",
       "noRoles": "该方案无需上场角色。",
       "noTraits": "该方案没有已激活羁绊。",
-      "completedSummary": "可达任务 {completed} / {total}",
+      "completedSummary": "可完成任务 {completed} / {total}",
       "traits": "羁绊详情",
       "targetTask": "目标任务",
       "inactiveTrait": "未激活羁绊",
-      "reachability": "结果表示当前阵容下的任务可达性。游戏内仍需满足养成、对局条件及胜利结算要求。",
-      "dhilModelScope": "饮月占一个员工槽位。腾荒的召唤、星徽分配、羁绊人数和额外槽位均在阵容模型范围之外。",
-      "activeTier": "已激活 {count} 人档"
+      "reachability": "注意：记得买几个投影仪将角色升到三星，并且不要手滑点到结算了。",
+      "dhilModelScope": "丹恒·腾荒不会在推荐阵容中显示。",
+      "activeTier": "已激活 {count} 人档位"
     },
     "crafting": {
       "title": "星徽需求",
@@ -738,11 +738,11 @@
       "back": "后台",
       "openDetails": "查看{name}的角色详情",
       "closeDetails": "关闭角色详情",
-      "emblemTrait": "{name} · {trait}",
+      "emblemTrait": "{name}，羁绊：{trait}",
       "both": "前后台",
-      "selectedClass": "所选流派 · {name}",
-      "ahaGrantsTeam": "向全体上场员工授予幻月游戏与欢愉。",
-      "ahaGranted": "阿哈授予 · {names}"
+      "selectedClass": "所选流派：{name}",
+      "ahaGrantsTeam": "所有人都加入【幻月游戏】和【欢愉】羁绊！",
+      "ahaGranted": "阿哈授予的羁绊：{names}"
     },
     "memberStars": "需要至少 {count} 名 {stars} 星{trait}成员。"
   },
