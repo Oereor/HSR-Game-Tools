@@ -67,7 +67,7 @@ test('desktop objectives, default settings, Imbibitor Lunae, emblem crafting and
 
   const lunae = page.locator('.currency-role').filter({ hasText: '饮月' })
   await expect(lunae.locator('p')).toContainText('所选流派 · 召唤')
-  await expect(page.getByText(text.result.dhilSummon, { exact: true })).toBeVisible()
+  await expect(page.getByText(text.result.dhilModelScope, { exact: true })).toBeVisible()
   await lunae.getByRole('button').click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
@@ -100,6 +100,32 @@ test('desktop objectives, default settings, Imbibitor Lunae, emblem crafting and
   await expect(page.getByText('可达任务 3 / 3', { exact: true })).toBeVisible()
   await expect.poll(() => page.workers().includes(cancelledWorker)).toBe(false)
   expect(errors).toEqual([])
+})
+
+test('Trailblazer portrait loads in the lineup, details and trait contributors', async ({
+  page,
+  baseURL,
+}) => {
+  await page.goto('currency-wars')
+  await page.getByRole('searchbox', { name: text.form.search }).fill('7300346')
+  await task(page, '开拓银轨 ≥6').click()
+  await page.getByRole('tab', { name: text.form.settings }).click()
+  await setSlots(page.locator('#currency-slots'), 6)
+  await page.getByRole('radio', { name: text.form.minEmblems }).check()
+  await page.getByRole('button', { name: text.start }).click()
+  await expect(page.getByText('可达任务 1 / 1', { exact: true })).toBeVisible()
+
+  const path = new URL('game-assets/character/8010.webp', baseURL).pathname
+  const portrait = `img[src="${path}"]`
+  const trailblazer = page.locator('.currency-role').filter({ hasText: '开拓者' })
+  await loaded(trailblazer.locator(portrait))
+  await trailblazer.getByRole('button').click()
+  const dialog = page.getByRole('dialog')
+  await loaded(dialog.locator(portrait))
+  await dialog.getByRole('button', { name: text.visual.closeDetails }).click()
+  await page.getByRole('tab', { name: text.result.traits }).click()
+  const astralExpress = page.locator('.currency-trait-list > li').filter({ hasText: '开拓银轨' })
+  await loaded(astralExpress.locator('.currency-contributors li[title="开拓者"]').locator(portrait))
 })
 
 test('English narrow layout, seven-cost Aha, deduplicated grants and route cleanup', async ({

@@ -181,7 +181,7 @@ npm test -- tests/unit/action-planner/planner-document-file.test.ts tests/unit/a
 
 1. `type-check`、`test`、`lint`、`format:check`、`validate:i18n`。
 2. `validate:game-data`、`validate:planner-templates`、`validate:warp-data`、`validate:warp-visuals`、`validate:currency-wars`、`validate:currency-wars-visuals`、`validate:currency-wars-crafts`、`validate:currency-wars-tasks`。
-3. `build` 后运行 `verify:currency-wars-browser`；检查子路径时另构建到 `.cache/currency-wars-subpath`，使用 `--base /hsr/`，探针传入相同目录及 Base，完整命令见[货币战争指南](currency-wars.md#worker-与-wasm)。
+3. `build` 后运行 `verify:currency-wars-browser`；检查子路径时另构建到 `.cache/currency-wars-subpath`，使用 `--base /hsr/`，探针传入相同目录及 Base，完整命令见[货币战争指南](currency-wars.md#验收与性能)。
 4. 检查实际修改文件的格式、文档链接／锚点、`git diff --check` 和 Git 状态。
 
 上述名称均为现有 npm scripts；不把更新器或数据生成命令作为校验前置步骤。Warp 配置的 `incomplete` 与正式空模板目录是明确保留的状态，不通过补造内容使报告变绿。人工 JSONC 的纯格式调整也会改变 Manifest 输入哈希，必须确认解析内容不变并同步相应来源元数据，不重建无变化的业务快照。保留原有 CI 范围，此清单用于集中维护验收。

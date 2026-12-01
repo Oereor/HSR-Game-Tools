@@ -719,7 +719,7 @@
       "targetTask": "Target task",
       "inactiveTrait": "Inactive trait",
       "reachability": "Results show which objectives the lineup can reach. In-game progression, match conditions, and a win are still required.",
-      "dhilSummon": "Dan Heng · Imbibitor Lunae takes one slot here. Dan Heng · Permansor Terrae and any added slot are outside the model.",
+      "dhilModelScope": "Dan Heng · Imbibitor Lunae takes one employee slot. The lineup model excludes Dan Heng · Permansor Terrae’s summon, emblem assignments, trait contributions, and additional slots.",
       "activeTier": "Active tier {count}"
     },
     "crafting": {

@@ -69,7 +69,7 @@ describe('currency-wars UI data and visuals', () => {
       expect(assetUrl(bad, '/')).toBeUndefined()
   })
 
-  it('preserves the Trailblazer portrait and shows Aha at seven cost', () => {
+  it('uses the Season 2 Trailblazer portrait and shows Aha at seven cost', () => {
     const { snapshot, visuals } = loadPageData()
     const view = createVisuals(snapshot, visuals, '/hsr/')
     const lineup = {
@@ -88,7 +88,19 @@ describe('currency-wars UI data and visuals', () => {
     expect(aha!.portraitUrl).toBe('/hsr/game-assets/character/1511.webp')
     expect(aha!.slots).toHaveLength(3)
     expect(aha!.slots[0]?.url).toBe('/hsr/game-assets/emblem-s2/355100102.webp')
-    expect(trailblazer!.portraitUrl).toBe('/hsr/game-assets/character/8008.webp')
+    expect(trailblazer!.portraitUrl).toBe('/hsr/game-assets/character/8010.webp')
+    expect(createVisuals(snapshot, visuals).portrait('800902')).toBe(
+      '/game-assets/character/8010.webp',
+    )
+    expect(() =>
+      assertVisualCatalog(
+        {
+          ...visuals,
+          portraits: { ...visuals.portraits, 8009: 'game-assets/character/8008.webp' },
+        },
+        snapshot,
+      ),
+    ).toThrow('Missing or invalid role visual: 800902')
     expect(sunday!.ahaGranted.map(({ id }) => id)).toEqual([200702])
     expect(sunday!.finalTraits.filter(({ id }) => id === 100302)).toHaveLength(1)
   })

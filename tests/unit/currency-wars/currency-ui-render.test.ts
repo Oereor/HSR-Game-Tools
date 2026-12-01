@@ -629,7 +629,7 @@ describe('Currency Wars Astral UI', () => {
         await flush()
         return nodes().find((entry) => entry.props.role === 'dialog')!
       }
-      expect(nodes().some((entry) => entry.text === messages.result.dhilSummon)).toBe(true)
+      expect(nodes().some((entry) => entry.text === messages.result.dhilModelScope)).toBe(true)
       const dialog = await inspect('121302')
       const traits = descendants(dialog).find(
         (entry) => entry.props.class === 'currency-detail-traits',

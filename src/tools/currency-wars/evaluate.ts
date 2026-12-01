@@ -17,7 +17,6 @@ export function evaluateLineup(
 ): Evaluation {
   validateRequest(snapshot, request)
   const errors: string[] = []
-  const warnings: Evaluation['warnings'] = []
   const roles = new Map(snapshot.roles.map((role) => [role.id, role]))
   const emblems = new Map(snapshot.emblems.map((emblem) => [emblem.id, emblem]))
   const traitDefinitions = new Map(snapshot.traits.map((trait) => [trait.id, trait]))
@@ -47,7 +46,6 @@ export function evaluateLineup(
       if (choice === undefined || !DHIL_CLASS_TRAITS.includes(choice))
         errors.push('Invalid or missing Imbibitor Lunae class choice')
       else finalTraits.add(choice)
-      if (!warnings.length) warnings.push('dhil-summon-unmodeled')
     } else if (choice !== undefined) {
       errors.push('Unexpected class choice on role: ' + role.id)
     }
@@ -108,7 +106,6 @@ export function evaluateLineup(
   return {
     valid: errors.length === 0,
     errors,
-    warnings,
     members,
     traits,
     tasks,

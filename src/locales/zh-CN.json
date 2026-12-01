@@ -719,7 +719,7 @@
       "targetTask": "目标任务",
       "inactiveTrait": "未激活羁绊",
       "reachability": "结果表示当前阵容下的任务可达性。游戏内仍需满足养成、对局条件及胜利结算要求。",
-      "dhilSummon": "饮月按一名员工计入槽位。腾荒召唤及其扩槽机制暂未纳入模型。",
+      "dhilModelScope": "饮月占一个员工槽位。腾荒的召唤、星徽分配、羁绊人数和额外槽位均在阵容模型范围之外。",
       "activeTier": "已激活 {count} 人档"
     },
     "crafting": {

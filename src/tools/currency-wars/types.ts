@@ -83,7 +83,6 @@ export interface TaskEvaluation extends Task {
 export interface Evaluation {
   valid: boolean
   errors: string[]
-  warnings: 'dhil-summon-unmodeled'[]
   members: MemberEvaluation[]
   traits: TraitEvaluation[]
   tasks: TaskEvaluation[]

@@ -15,6 +15,11 @@ export interface VisualCatalog {
 
 export type VisualMember = ReturnType<ReturnType<typeof createVisuals>['member']>
 
+export function rolePortraitPath(avatarId: number): string {
+  const portraitId = avatarId === 8009 ? 8010 : avatarId
+  return `game-assets/character/${portraitId}.webp`
+}
+
 export function sortVisualMembers(members: VisualMember[]): VisualMember[] {
   return [...members].sort(
     (a, b) => b.cost - a.cost || (a.role.id < b.role.id ? -1 : a.role.id > b.role.id ? 1 : 0),
@@ -93,11 +98,10 @@ export function assertVisualCatalog(
     throw new Error('Invalid visual catalog coverage')
   for (const role of snapshot.roles) {
     const cost = costs[role.id]
-    const portraitId = role.avatarId === 8009 ? 8008 : role.avatarId
     if (
       typeof cost !== 'number' ||
       !(role.roleId === AHA_ROLE_ID ? cost === 7 : [1, 2, 3, 4, 5].includes(cost)) ||
-      portraits[String(role.avatarId)] !== `game-assets/character/${portraitId}.webp` ||
+      portraits[String(role.avatarId)] !== rolePortraitPath(role.avatarId) ||
       !['front', 'back', 'both'].includes(String(positions[role.id]))
     )
       throw new Error('Missing or invalid role visual: ' + role.id)

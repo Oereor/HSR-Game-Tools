@@ -50,7 +50,6 @@ describe('Season 2 mechanisms', () => {
       selectedClassTraitId: 200402,
       ahaGrantedTraits: [100302, 200702],
     })
-    expect(granted.warnings).toEqual(['dhil-summon-unmodeled'])
     for (const equipment of [emblem(100302), emblem(200702)])
       expect(
         evaluateLineup(snapshot, input, {
@@ -69,7 +68,6 @@ describe('Season 2 mechanisms', () => {
     const snapshot = toy([dhil, sunday], [200402, 200802])
     const input = request([task(200402, 1)], { slots: 1 })
     const absent = evaluateLineup(snapshot, input, { members: [assignment(sunday.id)] })
-    expect(absent.warnings).toEqual([])
     expect(absent.completedCount).toBe(0)
     for (const member of [
       assignment(dhil.id),
@@ -85,6 +83,10 @@ describe('Season 2 mechanisms', () => {
     expect(valid.completedCount).toBe(1)
     expect(valid.members[0]?.finalTraits).toEqual([100502, 300102, 200402, 200802])
     expect(valid.members).toHaveLength(1)
+    expect(valid.traits.find((trait) => trait.traitId === 300102)).toMatchObject({
+      count: 1,
+      contributors: [dhil.id],
+    })
     expect(loadPageData().snapshot.roles.some((employee) => employee.roleId === 141402)).toBe(false)
   })
 

@@ -19,6 +19,7 @@ import {
 } from './source'
 import {
   assertVisualCatalog,
+  rolePortraitPath,
   type RoleCost,
   type RolePosition,
   type VisualCatalog,
@@ -134,8 +135,7 @@ async function main() {
       ID: role.roleId,
       FrontBackType: sourceRole.FrontBackType,
     })
-    const portraitId = role.avatarId === 8009 ? 8008 : role.avatarId
-    catalog.portraits[String(role.avatarId)] = `game-assets/character/${portraitId}.webp`
+    catalog.portraits[String(role.avatarId)] = rolePortraitPath(role.avatarId)
   }
   for (const emblem of snapshot.emblems)
     catalog.emblems[String(emblem.id)] = `game-assets/emblem-s2/${emblem.id}.webp`
@@ -156,7 +156,7 @@ async function main() {
     notes: [
       'Costs use source Rarity and shop prices. The seven-cost Aha is a reviewed game-rule override.',
       'Explicit Front/Back and reviewed omitted FrontBackType map to front/back/both for presentation.',
-      'Trailblazer AvatarID 8009 retains the reviewed Stelle portrait 8008.',
+      'Season 2 Trailblazer AvatarID 8009 uses portrait 8010.',
       'User-provided S2 trait and emblem assets use TraitID and EquipmentID respectively.',
     ],
   }

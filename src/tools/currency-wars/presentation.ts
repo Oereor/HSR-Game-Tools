@@ -1,4 +1,4 @@
-import { isExactTask } from './rules'
+import { DHIL_ROLE_ID, isExactTask } from './rules'
 import type { OptimizationRequest, OptimizationResult, Snapshot, Task, Trait } from './types'
 
 export function selectTasks(tasks: Task[], selector: string): Task[] {
@@ -60,8 +60,8 @@ export function formatResult(
   )
   if (Number.isFinite(result.objectiveBound))
     lines.push(`加权目标上界：${result.objectiveBound}；Gap：${result.gap}`)
-  if (evaluation.warnings.includes('dhil-summon-unmodeled'))
-    lines.push('饮月占一个槽位，腾荒召唤及扩槽暂未纳入模型。')
+  if (lineup.members.some(({ formId }) => roles.get(formId)?.roleId === DHIL_ROLE_ID))
+    lines.push('饮月占一个员工槽位。腾荒的召唤、星徽分配、羁绊人数和额外槽位均在阵容模型范围之外。')
   lines.push('', '上场阵容')
   for (const member of lineup.members) {
     const role = roles.get(member.formId)!

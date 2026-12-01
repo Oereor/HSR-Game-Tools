@@ -13,7 +13,7 @@
     "TextMap/TextMapCHS.json": "d35c053373302d4afb0ad942710ffdf2758c84aa9f64992b5ba789c30ae3307a"
   },
   "snapshotSha256": "15dc6a54edd68af2188493728d2e3002bbea62dafa3382fd5c5fe9a9904401dc",
-  "visualsSha256": "cb558922a85efec3d1215b1494bb6df1b90e9a47755ea7e0d536ef83cf7536d6",
+  "visualsSha256": "b39c6deb8e75599585cf92f1e7629b52c22cf06f9cbb150e461a52607504aded",
   "assetSha256": {
     "game-assets/character/1004.webp": "0801a94b156bf46bacef3648f0f968e060ff7122026aa1e735853dfdbde12ee8",
     "game-assets/character/1005.webp": "30a1435f44a5b78504ed36d909e0641a5c4b45beb6eafa24259198330966f7b5",
@@ -73,7 +73,7 @@
     "game-assets/character/1511.webp": "e6ce90fb132935d3958f19622000ff74704b9d17508aa6c1f012ec1d6bda468a",
     "game-assets/character/1512.webp": "ba5e115fe3d167682a8fea95212ab872580b9f4adfbe7ab77e4965b20209a6ba",
     "game-assets/character/1513.webp": "a9462c2116fc944239a2e261be2dfdf5f0e9025b931e9c26d5d92909e60a6e05",
-    "game-assets/character/8008.webp": "986c01ab9c28b28af815c9e92bf2ae2292099f2ae71d8ca551018141d313d950",
+    "game-assets/character/8010.webp": "7b4e220f7b1bfe817073da85a809b362f0b9ca853de555b4659aa622ba704f38",
     "game-assets/currency-war-traits-s2/100102.webp": "6951e6acf597c5fa6e04e2ca76d699f1225714a7e02b778a9b00e3deaf1bd455",
     "game-assets/currency-war-traits-s2/100202.webp": "3444a3c1204bea6e63f3a9918a26efc33d1baf28822234678086ed1c598c1451",
     "game-assets/currency-war-traits-s2/100302.webp": "3a44d4d0b2093ba1c47aa47f8be8435c3d9079c5c3e84da4932bbc0d9a4c03e4",
@@ -135,7 +135,7 @@
   "notes": [
     "Costs use source Rarity and shop prices. The seven-cost Aha is a reviewed game-rule override.",
     "Explicit Front/Back and reviewed omitted FrontBackType map to front/back/both for presentation.",
-    "Trailblazer AvatarID 8009 retains the reviewed Stelle portrait 8008.",
+    "Season 2 Trailblazer AvatarID 8009 uses portrait 8010.",
     "User-provided S2 trait and emblem assets use TraitID and EquipmentID respectively."
   ]
 }

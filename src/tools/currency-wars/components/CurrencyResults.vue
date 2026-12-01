@@ -9,6 +9,7 @@ import CurrencyTrait from './CurrencyTrait.vue'
 import CurrencyEmblemDemand from './CurrencyEmblemDemand.vue'
 import { createEmblemDemand, type CurrencyWarsCraftCatalog } from '../ui/crafting'
 import { traitDetails } from '../ui/trait-details'
+import { DHIL_ROLE_ID } from '../rules'
 import {
   createVisuals,
   sortVisualMembers,
@@ -52,6 +53,7 @@ const members = computed(() =>
   ),
 )
 const traits = computed(() => traitDetails(evaluation.value))
+const hasDhil = computed(() => members.value.some(({ role }) => role.roleId === DHIL_ROLE_ID))
 const resultTab = ref('lineup')
 const resultTabs = computed(() => [
   { value: 'lineup', label: t('currencyWars.result.lineup') },
@@ -96,8 +98,8 @@ watch(
       {{ t('currencyWars.status.feasible') }}
     </p>
     <p class="currency-notice">{{ t('currencyWars.result.reachability') }}</p>
-    <p v-if="evaluation.warnings.includes('dhil-summon-unmodeled')" class="currency-notice">
-      {{ t('currencyWars.result.dhilSummon') }}
+    <p v-if="hasDhil" class="currency-notice">
+      {{ t('currencyWars.result.dhilModelScope') }}
     </p>
     <HTabs
       v-model="resultTab"
