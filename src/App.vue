@@ -7,11 +7,14 @@ const { t, locale } = useI18n()
 const route = useRoute()
 watchEffect(() => {
   document.documentElement.lang = locale.value
+  if (route.matched.length === 0) return
   document.title = t('site.pageTitle', {
     page: t(String(route.meta.title ?? 'site.name')),
     site: t('site.name'),
   })
-  document.querySelector('meta[name="description"]')?.setAttribute('content', t('site.description'))
+  document
+    .querySelector('meta[name="description"]')
+    ?.setAttribute('content', t(String(route.meta.description ?? 'site.description')))
 })
 </script>
 
