@@ -8,6 +8,10 @@ const stars = (messages: typeof text) =>
     .replace('{count}', '4')
     .replace('{stars}', '3')
     .replace('{trait}', '千星商会')
+const completedSummary = (messages: typeof text, completed: number, total: number) =>
+  messages.result.completedSummary
+    .replace('{completed}', String(completed))
+    .replace('{total}', String(total))
 const task = (page: Page, name: string) => page.getByRole('switch', { name, exact: true })
 async function setSlots(slider: Locator, value: number) {
   await slider.press('Home')
@@ -20,6 +24,54 @@ async function loaded(image: Locator) {
     .poll(() => image.evaluate((node) => (node as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0)
 }
+
+test('preview serves static Currency Wars metadata and the XML sitemap', async ({
+  request,
+  page,
+}) => {
+  const [tool, sitemap, home, planner] = await Promise.all([
+    request.get('currency-wars'),
+    request.get('sitemap.xml'),
+    request.get('.'),
+    request.get('action-planner'),
+  ])
+  expect(tool.status()).toBe(200)
+  expect(tool.headers()['content-type']).toMatch(/^text\/html\b/i)
+  expect(sitemap.status()).toBe(200)
+  expect(sitemap.headers()['content-type']).toMatch(/^(?:application|text)\/xml\b/i)
+  expect(home.status()).toBe(200)
+  expect(planner.status()).toBe(200)
+  expect(planner.headers()['content-type']).toMatch(/^text\/html\b/i)
+  const homeHtml = await home.text()
+  expect(await planner.text()).toBe(homeHtml)
+  expect(homeHtml).not.toContain(text.seo.title)
+
+  const metadata = await page.evaluate(
+    ({ html, xml }) => {
+      const parser = new DOMParser()
+      const head = parser.parseFromString(html, 'text/html').head
+      const map = parser.parseFromString(xml, 'application/xml')
+      return {
+        titles: Array.from(head.querySelectorAll('title'), (tag) => tag.textContent),
+        descriptions: Array.from(head.querySelectorAll('meta[name="description"]'), (tag) =>
+          tag.getAttribute('content'),
+        ),
+        xmlError: map.getElementsByTagName('parsererror').length !== 0,
+        sitemapNamespace: map.documentElement.namespaceURI,
+        locations: Array.from(
+          map.getElementsByTagNameNS(map.documentElement.namespaceURI, 'loc'),
+          (tag) => tag.textContent,
+        ),
+      }
+    },
+    { html: await tool.text(), xml: await sitemap.text() },
+  )
+  expect(metadata.titles).toEqual([`${text.seo.title} · ${zh.site.name}`])
+  expect(metadata.descriptions).toEqual([text.seo.description])
+  expect(metadata.xmlError).toBe(false)
+  expect(metadata.sitemapNamespace).toBe('http://www.sitemaps.org/schemas/sitemap/0.9')
+  expect(metadata.locations).toContain('https://tools.hsrarchive.cc/currency-wars')
+})
 
 test('desktop objectives, default settings, Imbibitor Lunae, emblem crafting and cancelled history', async ({
   page,
@@ -62,16 +114,17 @@ test('desktop objectives, default settings, Imbibitor Lunae, emblem crafting and
   await page.getByRole('button', { name: text.start }).click()
   const solvingWorker = await workerReady
   await wasm
-  await expect(page.getByText('可达任务 3 / 3', { exact: true })).toBeVisible()
+  await expect(page.getByText(completedSummary(text, 3, 3), { exact: true })).toBeVisible()
   await expect.poll(() => page.workers().includes(solvingWorker)).toBe(false)
 
   const lunae = page.locator('.currency-role').filter({ hasText: '饮月' })
-  await expect(lunae.locator('p')).toContainText('所选流派 · 召唤')
+  const summonClass = text.visual.selectedClass.replace('{name}', '召唤')
+  await expect(lunae.locator('p')).toContainText(summonClass)
   await expect(page.getByText(text.result.dhilModelScope, { exact: true })).toBeVisible()
   await lunae.getByRole('button').click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
-  await expect(dialog.getByText('所选流派 · 召唤', { exact: true })).toBeVisible()
+  await expect(dialog.getByText(summonClass, { exact: true })).toBeVisible()
   await dialog.getByRole('button', { name: text.visual.closeDetails }).click()
   await expect(dialog).toHaveCount(0)
   await page.getByRole('tab', { name: text.result.traits }).click()
@@ -97,7 +150,7 @@ test('desktop objectives, default settings, Imbibitor Lunae, emblem crafting and
   await expect(page.locator('[aria-live=polite]').filter({ hasText: text.cancelled })).toHaveCount(
     1,
   )
-  await expect(page.getByText('可达任务 3 / 3', { exact: true })).toBeVisible()
+  await expect(page.getByText(completedSummary(text, 3, 3), { exact: true })).toBeVisible()
   await expect.poll(() => page.workers().includes(cancelledWorker)).toBe(false)
   expect(errors).toEqual([])
 })
@@ -113,7 +166,7 @@ test('Trailblazer portrait loads in the lineup, details and trait contributors',
   await setSlots(page.locator('#currency-slots'), 6)
   await page.getByRole('radio', { name: text.form.minEmblems }).check()
   await page.getByRole('button', { name: text.start }).click()
-  await expect(page.getByText('可达任务 1 / 1', { exact: true })).toBeVisible()
+  await expect(page.getByText(completedSummary(text, 1, 1), { exact: true })).toBeVisible()
 
   const path = new URL('game-assets/character/8010.webp', baseURL).pathname
   const portrait = `img[src="${path}"]`
@@ -139,6 +192,9 @@ test('English narrow layout, seven-cost Aha, deduplicated grants and route clean
   await page.getByRole('button', { name: en.site.languageEnglish }).click()
   await expect(page.getByRole('heading', { name: messages.title })).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  const description = page.locator('meta[name="description"]')
+  await expect(page).toHaveTitle(`${messages.seo.title} · ${en.site.name}`)
+  await expect(description).toHaveAttribute('content', messages.seo.description)
   const search = page.getByRole('searchbox', { name: messages.form.search })
   await search.fill('千星')
   await expect(page.getByText(stars(messages), { exact: true })).toBeVisible()
@@ -150,7 +206,7 @@ test('English narrow layout, seven-cost Aha, deduplicated grants and route clean
   await setSlots(page.locator('#currency-slots'), 7)
   await page.getByRole('radio', { name: messages.form.minEmblems }).check()
   await page.getByRole('button', { name: messages.start }).click()
-  await expect(page.getByText('Reachable goals 2 / 2', { exact: true })).toBeVisible()
+  await expect(page.getByText(completedSummary(messages, 2, 2), { exact: true })).toBeVisible()
   const aha = page.locator('.currency-role').filter({ hasText: '阿哈' })
   await expect(
     aha.getByText(messages.visual.cost.replace('{cost}', '7'), { exact: true }),
@@ -186,12 +242,16 @@ test('English narrow layout, seven-cost Aha, deduplicated grants and route clean
     document.querySelector<HTMLAnchorElement>('.site-header .brand')!.click(),
   )
   await expect(page).toHaveURL(/\/(?:hsr\/)?$/)
+  await expect(page).toHaveTitle(`${en.home.title} · ${en.site.name}`)
+  await expect(description).toHaveAttribute('content', en.site.description)
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.locator('.currency-theme')).toHaveCount(0)
   expect(await page.evaluate(() => document.body.style.overflow)).toBe('')
 
   await page.locator('a[href$="/currency-wars"]').click()
   await expect(page.getByRole('heading', { name: messages.title })).toBeVisible()
+  await expect(page).toHaveTitle(`${messages.seo.title} · ${en.site.name}`)
+  await expect(description).toHaveAttribute('content', messages.seo.description)
   await page.getByRole('button', { name: messages.form.selectAll }).click()
   const pending = page.waitForEvent('worker', (worker) => worker.url().includes('solver.worker'))
   await page.getByRole('button', { name: messages.start }).click()

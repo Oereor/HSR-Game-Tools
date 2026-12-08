@@ -658,6 +658,10 @@
   },
   "currencyWars": {
     "title": "Currency Wars Trait Optimizer",
+    "seo": {
+      "title": "Currency Wars Season 2 Trait Optimizer",
+      "description": "Choose trait objectives and find a lineup that meets them within your team size and emblem budget."
+    },
     "description": "Choose trait objectives to find a Season 2 lineup and emblem allocation that makes as many as possible reachable.",
     "none": "None",
     "start": "Start solving",

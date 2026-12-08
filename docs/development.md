@@ -65,7 +65,7 @@ CLI 使用环境变量读取 Token 和项目身份，显式部署 Preview，由�
 维护者需确认 Vercel 项目的 **Production Branch 为 main**。main 合并更新后继续由 Git Integration 自动部署 Production，没有第二套 Actions Production Workflow。
 这里的 Git 过滤不禁止用户显式手动 CLI Preview。
 
-原有 catch-all Rewrite 保留，将未命中的客户端路径回退至 `/index.html`；Vue Router History、`/action-planner` 和静态构建输出不变。
+Vite 从已构建的 `index.html` 生成带简中专属元数据的 `currency-wars.html`。Vercel 将 `/currency-wars` 重写到该静态入口，直接提供 `/sitemap.xml` 并设置 XML 媒体类型。其他未命中的客户端路径继续回退至 `/index.html`。
 本地构建和 JSON 校验不能证明远程 Git 过滤或线上路由有效；维护者需确认分支过滤、Production 自动更新以及 `/action-planner` 直接访问、刷新和静态资源请求。
 
 ### Web Analytics

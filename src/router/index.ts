@@ -18,7 +18,7 @@ export const router = createRouter({
     {
       path: '/currency-wars',
       component: () => import('../tools/currency-wars/CurrencyWarsPage.vue'),
-      meta: { title: 'currencyWars.title' },
+      meta: { title: 'currencyWars.seo.title', description: 'currencyWars.seo.description' },
     },
     goldenScapegoatRoute,
     {
