@@ -54,8 +54,9 @@ npm run dev
 
 ## 数据来源与致谢
 
-- [StarRailRes](https://github.com/Mar-7th/StarRailRes)：规范化游戏数据及角色、装备视觉资源。
-- [HSR-Action-Planner](https://github.com/THyanNK/HSR-Action-Planner)：行动序列模拟器早期产品设计的灵感来源，并参考了其实现方式。
+- [Mar-7th/StarRailRes](https://github.com/Mar-7th/StarRailRes)：规范化游戏数据及角色、装备视觉资源。
+- [D-Pear/astral-ui](https://github.com/D-Pear/astral-ui)：为本站部分页面提供了与游戏内视觉风格相似的 UI 组件。
+- [THyanNK/HSR-Action-Planner](https://github.com/THyanNK/HSR-Action-Planner)：行动序列模拟器早期产品设计的灵感来源，并参考了其实现方式。
 - 特别感谢 [@nv2rdwzksh-eng](https://github.com/nv2rdwzksh-eng) 为本项目的行动序列模拟器贡献了 **战技点跟踪** 功能。
 
 ## 许可与免责声明
